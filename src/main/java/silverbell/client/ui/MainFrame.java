@@ -87,7 +87,8 @@ public final class MainFrame extends JFrame {
         router.on(MessageType.SYSTEM, lobbyPanel::appendSystem);
 
         // #11 임시 화면 전환: 첫 QUESTION이 오면 모든 참가자를 게임 화면으로 전환한다 (#19에서 COUNTDOWN으로 교체)
-        router.on(MessageType.QUESTION, message -> show(Screen.GAME));
+        // 게임 시작 카운트다운이 시작되면 대기실에서 게임 화면으로 전환한다 (#19, A3)
+        router.on(MessageType.COUNTDOWN, message -> show(Screen.GAME));
 
         router.whenDisconnected(() -> {
             connection = null;

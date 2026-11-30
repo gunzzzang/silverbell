@@ -13,6 +13,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
+import silverbell.common.GameConfig;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -25,11 +26,12 @@ final class LobbyPanel extends JPanel {
     private final JTextArea chatArea = new JTextArea();
     private final JTextField chatInput = new JTextField();
     private final JButton sendButton = new JButton("전송");
-    /** #11 임시 게임 시작 버튼 (#19에서 준비 버튼·카운트다운으로 교체) */
-    private final JButton startButton = new JButton("게임 시작");
+    /** 방장에게는 '게임 시작', 일반 참가자에게는 '준비' / '준비 취소'로 동작 (#19, A3, Q15) */
+    private final JButton actionButton = new JButton("준비");
 
     private final Consumer<Message> messageSender;
     private String myNickname;
+    private boolean amIHost = false;
 
     LobbyPanel(Consumer<Message> messageSender) {
         super(new BorderLayout(8, 8));
@@ -41,17 +43,17 @@ final class LobbyPanel extends JPanel {
     }
 
     private void initLayout() {
-        // 좌측: 참가자 목록 + 방장 임시 시작 버튼
+        // 좌측: 참가자 목록 + 준비/시작 버튼
         JList<String> userList = new JList<>(userListModel);
         JScrollPane userScroll = new JScrollPane(userList);
         userScroll.setBorder(BorderFactory.createTitledBorder("참가자 목록"));
 
-        startButton.setEnabled(false); // 방장(HOST)으로 확인되면 활성화
+        actionButton.setEnabled(false); // 방장(HOST)으로 확인되면 활성화
 
         JPanel westPanel = new JPanel(new BorderLayout(0, 8));
         westPanel.setPreferredSize(new Dimension(220, 0));
         westPanel.add(userScroll, BorderLayout.CENTER);
-        westPanel.add(startButton, BorderLayout.SOUTH);
+        westPanel.add(actionButton, BorderLayout.SOUTH);
         add(westPanel, BorderLayout.WEST);
 
         // 중앙: 채팅 영역
@@ -72,9 +74,13 @@ final class LobbyPanel extends JPanel {
     private void initEvents() {
         sendButton.addActionListener(e -> sendChat());
         chatInput.addActionListener(e -> sendChat());
-        startButton.addActionListener(e -> {
-            startButton.setEnabled(false); // 중복 클릭 방지
-            messageSender.accept(Message.of(MessageType.START));
+        actionButton.addActionListener(e -> {
+            if (amIHost) {
+                actionButton.setEnabled(false); // 중복 클릭 방지
+                messageSender.accept(Message.of(MessageType.START));
+            } else {
+                messageSender.accept(Message.of(MessageType.READY));
+            }
         });
     }
 
@@ -97,22 +103,49 @@ final class LobbyPanel extends JPanel {
         userListModel.clear();
         String body = message.body();
         if (body.isEmpty()) {
-            startButton.setEnabled(false);
+            actionButton.setEnabled(false);
             return;
         }
-        boolean amIHost = false;
-        for (String token : message.values(0)) {
+
+        String[] tokens = message.values(0);
+        int totalPlayers = 0;
+        boolean hostFound = false;
+        boolean myReady = false;
+        boolean allGuestsReady = true;
+
+        for (String token : tokens) {
             String[] parts = token.split(":");
-            if (parts.length >= 2) {
-                String nickname = parts[0];
-                boolean isHost = "HOST".equals(parts[1]);
-                userListModel.addElement(isHost ? "[방장] " + nickname : nickname);
-                if (isHost && nickname.equals(myNickname)) {
-                    amIHost = true;
+            if (parts.length < 3) {
+                continue;
+            }
+            totalPlayers++;
+            String nickname = parts[0];
+            boolean isHost = "HOST".equals(parts[1]);
+            boolean isReady = "READY".equals(parts[2]);
+
+            if (isHost) {
+                userListModel.addElement("[방장] " + nickname);
+            } else {
+                userListModel.addElement(nickname + (isReady ? " [준비 완료]" : " [대기]"));
+                if (!isReady) {
+                    allGuestsReady = false;
                 }
             }
+
+            if (nickname.equals(myNickname)) {
+                hostFound = isHost;
+                myReady = isReady;
+            }
         }
-        startButton.setEnabled(amIHost);
+
+        this.amIHost = hostFound;
+        if (amIHost) {
+            actionButton.setText("게임 시작");
+            actionButton.setEnabled(totalPlayers >= GameConfig.MIN_PLAYERS && allGuestsReady);
+        } else {
+            actionButton.setText(myReady ? "준비 취소" : "준비");
+            actionButton.setEnabled(true);
+        }
     }
 
     /** CHAT 메시지 수신 시 채팅창에 추가한다. */
@@ -132,7 +165,9 @@ final class LobbyPanel extends JPanel {
         userListModel.clear();
         chatArea.setText("");
         chatInput.setText("");
-        startButton.setEnabled(false);
+        amIHost = false;
+        actionButton.setText("준비");
+        actionButton.setEnabled(false);
     }
 
     private void appendLine(String line) {

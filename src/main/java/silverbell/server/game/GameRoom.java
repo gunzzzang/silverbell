@@ -60,6 +60,8 @@ public class GameRoom implements ConnectionListener {
     private int revealedHintCount = 0;
     private Question currentQuestion;
     private ScheduledFuture<?> nextQuestionTask;
+    private boolean countingDown = false;
+    private ScheduledFuture<?> countdownTask;
 
     /** 기존 #5 테스트 호환용 생성자 */
     public GameRoom(Broadcaster broadcaster) {
@@ -84,7 +86,7 @@ public class GameRoom implements ConnectionListener {
      */
     @Override
     public synchronized String tryJoin(String rawNickname) {
-        if (isGaming) {
+        if (isGaming || countingDown) {
             return JoinFailReason.GAME_IN_PROGRESS;
         }
         if (players.size() >= GameConfig.MAX_PLAYERS) {
@@ -124,17 +126,27 @@ public class GameRoom implements ConnectionListener {
             scoreBoard.removePlayer(nickname);
             broadcaster.broadcast(Message.of(MessageType.SYSTEM, nickname + "님이 퇴장했습니다."));
             if (!players.isEmpty()) {
-                // 방장이 나갔다면 남은 첫 번째 유저에게 방장 위임
+                // 방장이 나갔다면 남은 첫 번째 유저에게 방장 위임 및 준비 상태 해제 (#19)
                 if (players.stream().noneMatch(Player::isHost)) {
-                    players.get(0).setHost(true);
+                    Player newHost = players.get(0);
+                    newHost.setHost(true);
+                    newHost.setReady(false);
+                }
+                // 카운트다운 중 최소 인원 미만이 되면 취소하고 대기실로 되돌림 (#19)
+                if (countingDown && players.size() < GameConfig.MIN_PLAYERS) {
+                    cancelCountdown();
+                    countingDown = false;
+                    broadcaster.broadcast(Message.of(MessageType.SYSTEM, "인원이 부족해 게임 시작이 취소되었습니다."));
                 }
                 broadcastUsersList();
                 broadcastScoreBoard();
             } else {
                 // 모두 나가면 게임 상태를 초기화해 빈 방에서 문제가 계속 돌지 않게 함
                 isGaming = false;
+                countingDown = false;
                 roundActive = false;
                 revealedHintCount = 0;
+                cancelCountdown();
                 questionTimer.stop();
                 answerTimer.stop(); // 답변 중에 모두 나가도 시간 초과가 오지 않게 (#21)
                 if (nextQuestionTask != null) {
@@ -149,12 +161,9 @@ public class GameRoom implements ConnectionListener {
      * 방장이 아니거나 이미 게임 중이면 무시한다.
      */
     public synchronized void startGame(String requesterNickname) {
-        if (isGaming) {
-            return;
-        }
         boolean isHost = players.stream()
                 .anyMatch(p -> p.getNickname().equals(requesterNickname) && p.isHost());
-        if (!isHost) {
+        if (!isHost || !canStart()) {
             return;
         }
         if (questionDeck.totalLoadedCount() == 0) {
@@ -162,9 +171,9 @@ public class GameRoom implements ConnectionListener {
             return;
         }
 
-        this.isGaming = true;
+        this.countingDown = true;
         this.questionNumber = 0;
-        startNextQuestion();
+        startCountdown();
     }
 
     /**
@@ -504,6 +513,92 @@ public class GameRoom implements ConnectionListener {
 
     public synchronized Question getCurrentQuestion() {
         return currentQuestion;
+    }
+
+    /**
+     * 방장이 아닌 참가자의 준비 상태를 토글한다 (#19, Q15).
+     * 대기실 상태(게임 중·카운트다운 중이 아님)일 때만 동작한다.
+     */
+    public synchronized void toggleReady(String nickname) {
+        if (isGaming || countingDown) {
+            return;
+        }
+        for (Player p : players) {
+            if (p.getNickname().equals(nickname)) {
+                if (p.isHost()) {
+                    return; // 방장은 준비 대상이 아님
+                }
+                p.setReady(!p.isReady());
+                broadcastUsersList();
+                return;
+            }
+        }
+    }
+
+    /**
+     * 2명 이상이고 방장을 제외한 모든 참가자가 준비 완료 상태인지 확인한다 (#19, A3).
+     */
+    public synchronized boolean canStart() {
+        if (isGaming || countingDown || players.size() < GameConfig.MIN_PLAYERS) {
+            return false;
+        }
+        for (Player p : players) {
+            if (!p.isHost() && !p.isReady()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void startCountdown() {
+        cancelCountdown();
+        final int[] remainingSeconds = {GameConfig.COUNTDOWN_SECONDS};
+
+        countdownTask = roundScheduler.scheduleAtFixedRate(() -> {
+            int tickToSend = 0;
+            boolean shouldStartFirstQuestion = false;
+
+            synchronized (this) {
+                if (!countingDown) {
+                    return;
+                }
+                if (remainingSeconds[0] > 0) {
+                    tickToSend = remainingSeconds[0]--;
+                } else {
+                    cancelCountdown();
+                    countingDown = false;
+                    isGaming = true;
+                    for (Player p : players) {
+                        p.setReady(false);
+                    }
+                    shouldStartFirstQuestion = true;
+                }
+            }
+
+            if (shouldStartFirstQuestion) {
+                startNextQuestion();
+            } else {
+                broadcaster.broadcast(Message.of(MessageType.COUNTDOWN, String.valueOf(tickToSend)));
+            }
+        }, 0, 1, TimeUnit.SECONDS);
+    }
+
+    private void cancelCountdown() {
+        if (countdownTask != null && !countdownTask.isCancelled()) {
+            countdownTask.cancel(false);
+        }
+        countdownTask = null;
+    }
+
+    public synchronized boolean isCountingDown() {
+        return countingDown;
+    }
+
+    /** 테스트용: 카운트다운 3초를 기다리지 않고 즉시 첫 문제를 시작한다 (#19). */
+    synchronized void startImmediatelyForTest() {
+        this.isGaming = true;
+        this.questionNumber = 0;
+        startNextQuestion();
     }
 
     // 리스트와 내부 Player 객체 모두 값만 복사해 반환 (외부 상태 변조 및 동시성 오류 방지)
