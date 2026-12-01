@@ -210,6 +210,9 @@ class QuestionPanel extends JPanel {
      * COUNTDOWN|초 (#19, A3)
      */
     private void onCountdown(Message message) {
+        if ("0".equals(message.body().strip())) {
+            return;
+        }
         countdownTimer.stop();
         infoLabel.setText("게임 시작 준비");
         questionArea.setText("게임 시작까지 " + message.body() + "...");

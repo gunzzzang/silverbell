@@ -123,6 +123,27 @@ class GameRoomStartTest {
         assertEquals(1, broadcaster.countOfType(MessageType.QUESTION));
     }
 
+    @Test
+    @DisplayName("카운트다운 중 참가자가 나가 최소 인원 미만이 되면 취소되고 COUNTDOWN|0을 보낸다")
+    void cancelsCountdownAndSendsZeroWhenPlayersDropBelowMin() {
+        room.tryJoin("방장");
+        room.tryJoin("유저1");
+        room.toggleReady("유저1");
+        broadcaster.clear();
+
+        room.startGame("방장");
+        assertTrue(room.isCountingDown());
+
+        // 카운트다운 중 유저1 퇴장 -> 1명만 남음
+        room.left("유저1");
+
+        assertFalse(room.isCountingDown());
+        assertFalse(room.isRoundActive());
+        boolean sentZero = broadcaster.sentMessages.stream()
+                .anyMatch(m -> m.type() == MessageType.COUNTDOWN && "0".equals(m.body()));
+        assertTrue(sentZero);
+    }
+
     private static class RecordingBroadcaster implements Broadcaster {
         private final List<Message> sentMessages = new ArrayList<>();
 

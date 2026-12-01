@@ -136,6 +136,7 @@ public class GameRoom implements ConnectionListener {
                 if (countingDown && players.size() < GameConfig.MIN_PLAYERS) {
                     cancelCountdown();
                     countingDown = false;
+                    broadcaster.broadcast(Message.of(MessageType.COUNTDOWN, "0"));
                     broadcaster.broadcast(Message.of(MessageType.SYSTEM, "인원이 부족해 게임 시작이 취소되었습니다."));
                 }
                 broadcastUsersList();
@@ -555,7 +556,6 @@ public class GameRoom implements ConnectionListener {
         final int[] remainingSeconds = {GameConfig.COUNTDOWN_SECONDS};
 
         countdownTask = roundScheduler.scheduleAtFixedRate(() -> {
-            int tickToSend = 0;
             boolean shouldStartFirstQuestion = false;
 
             synchronized (this) {
@@ -563,7 +563,8 @@ public class GameRoom implements ConnectionListener {
                     return;
                 }
                 if (remainingSeconds[0] > 0) {
-                    tickToSend = remainingSeconds[0]--;
+                    int tickToSend = remainingSeconds[0]--;
+                    broadcaster.broadcast(Message.of(MessageType.COUNTDOWN, String.valueOf(tickToSend)));
                 } else {
                     cancelCountdown();
                     countingDown = false;
@@ -577,8 +578,6 @@ public class GameRoom implements ConnectionListener {
 
             if (shouldStartFirstQuestion) {
                 startNextQuestion();
-            } else {
-                broadcaster.broadcast(Message.of(MessageType.COUNTDOWN, String.valueOf(tickToSend)));
             }
         }, 0, 1, TimeUnit.SECONDS);
     }
