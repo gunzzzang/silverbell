@@ -166,7 +166,7 @@ class GameRoomAnswerTest {
     /** {@link #joinedRoom}에서 방장이 게임을 시작해 첫 문제가 떠 있는 방. */
     private GameRoom startedRoom(String questions) throws IOException {
         GameRoom room = joinedRoom(questions);
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         return room;
     }
 }

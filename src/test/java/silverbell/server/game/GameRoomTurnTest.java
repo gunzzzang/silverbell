@@ -326,7 +326,7 @@ class GameRoomTurnTest {
             room.tryJoin(nickname); // 첫 사람(방장)이 방장이 된다
             room.joined(nickname);  // 점수판에 0점으로 오른다 (#12)
         }
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         return room;
     }
 

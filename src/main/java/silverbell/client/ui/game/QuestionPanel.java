@@ -103,6 +103,7 @@ class QuestionPanel extends JPanel {
      * </pre>
      */
     void register(MessageRouter router) {
+        router.on(MessageType.COUNTDOWN, this::onCountdown);
         router.on(MessageType.QUESTION, this::onQuestion);
         router.on(MessageType.HINT, this::onHint);
         router.on(MessageType.REVEAL, this::onReveal);
@@ -203,6 +204,22 @@ class QuestionPanel extends JPanel {
                 countdownTimer.start();
             }
         }
+    }
+
+    /**
+     * COUNTDOWN|초 (#19, A3)
+     */
+    private void onCountdown(Message message) {
+        if ("0".equals(message.body().strip())) {
+            return;
+        }
+        countdownTimer.stop();
+        infoLabel.setText("게임 시작 준비");
+        questionArea.setText("게임 시작까지 " + message.body() + "...");
+        hintLabel.setText(" ");
+        revealLabel.setText(" ");
+        remainingMs = 0;
+        refreshTimerView();
     }
 
     private void refreshTimerView() {

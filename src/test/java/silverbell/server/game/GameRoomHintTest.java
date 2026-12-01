@@ -33,7 +33,7 @@ class GameRoomHintTest {
 
         room.tryJoin("주성");
         room.joined("주성");
-        room.startGame("주성");
+        room.startImmediatelyForTest(); // 기존: room.startGame("주성");
 
         // 1차 힌트 공개 (힌트 수 = 1)
         room.onHintStageReached(1);

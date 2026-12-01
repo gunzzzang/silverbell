@@ -37,6 +37,7 @@ class GameRoomRoundTest {
         room = new GameRoom(broadcaster, deck);
         room.tryJoin("방장");
         room.tryJoin("참가자");
+        room.toggleReady("참가자"); // #19: 시작 조건(방장 외 전원 준비) 충족
         broadcaster.clear();
     }
 
@@ -46,7 +47,7 @@ class GameRoomRoundTest {
         // given: setUp에서 방장과 참가자가 입장해 있고 덱에 문제가 준비된 상태
 
         // when
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
 
         // then
         assertTrue(room.isRoundActive());
@@ -77,7 +78,7 @@ class GameRoomRoundTest {
     @DisplayName("라운드를 종료하면 REVEAL 메시지가 전송되고 라운드 진행 상태가 false가 된다")
     void finishRoundBroadcastsRevealAndDeactivatesRound() {
         // given
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         assertTrue(room.isRoundActive());
         broadcaster.clear();
 
@@ -95,7 +96,7 @@ class GameRoomRoundTest {
     @DisplayName("finishRound를 중복 호출해도 REVEAL 메시지는 한 번만 전송된다")
     void finishRoundCalledTwiceBroadcastsRevealOnce() {
         // given
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         broadcaster.clear();
 
         // when: 타이머 만료와 정답 제출이 동시에 일어난 상황
@@ -140,7 +141,7 @@ class GameRoomRoundTest {
     @DisplayName("게임 중 참가자가 모두 나가면 게임과 라운드가 종료되고 새 입장이 가능해진다")
     void allPlayersLeaveResetsGameState() {
         // given
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         assertTrue(room.isRoundActive());
 
         // when

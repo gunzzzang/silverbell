@@ -141,7 +141,7 @@ class GameRoomBuzzTest {
             // given
             RecordingBroadcaster recorder = new RecordingBroadcaster();
             GameRoom sameRoom = newRoomWithPlayers(recorder);
-            sameRoom.startGame("방장");
+            sameRoom.startImmediatelyForTest(); // 기존: sameRoom.startGame("방장");
             recorder.clear();
             Buzzer[] buzzers = new Buzzer[PLAYERS.length];
             for (int i = 0; i < PLAYERS.length; i++) {
@@ -169,7 +169,7 @@ class GameRoomBuzzTest {
     }
 
     private void startQuestion() {
-        room.startGame("방장");
+        room.startImmediatelyForTest(); // 기존: room.startGame("방장");
         broadcaster.clear();
     }
 
