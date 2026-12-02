@@ -101,7 +101,7 @@ public final class MainFrame extends JFrame {
         router.whenDisconnected(() -> {
             connection = null;
             show(Screen.TITLE);
-            titlePanel.showError("서버와의 연결이 끊어졌습니다.");
+            titlePanel.showError("서버와 연결이 끊겼어요"); // 서버가 꺼지면 타이틀로 돌아가 알림 (#22, G2)
         });
 
         router.on(MessageType.END, message -> {
@@ -122,6 +122,7 @@ public final class MainFrame extends JFrame {
 
     private void closeConnection() {
         if (connection != null) {
+            connection.send(Message.of(MessageType.QUIT)); // 확인 없이 서버에 나간다고 알림 (#22, UI 명세서 2.1 규칙 7). 수업 /exit 대신
             connection.close();
             connection = null;
         }
