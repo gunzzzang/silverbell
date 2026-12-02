@@ -85,6 +85,15 @@ public class BellQueue {
         return current();
     }
 
+    /**
+     * 나간 사람을 줄에서 뺀다(#22, G1 퇴장). 틀린 사람 기록은 남긴다(모두 틀림 판정의 {@code >=}가 이를 고려한다).
+     *
+     * @return 줄에 있어서 뺐으면 {@code true}, 줄에 없었으면 {@code false}
+     */
+    public synchronized boolean remove(String nickname) {
+        return line.remove(nickname); // 뒷사람들이 한 칸씩 당겨짐
+    }
+
     /** 라운드를 새로 시작할 때 줄·틀린 사람·힌트 기록을 모두 비운다. */
     public synchronized void reset() {
         line.clear();
