@@ -42,6 +42,7 @@ public final class MainFrame extends JFrame {
     private ServerConnection connection;
     /** 지금 보이는 화면 */
     private Screen currentScreen;
+    private final ResultPanel resultPanel;
 
     public MainFrame() {
         super("실버벨");
@@ -51,13 +52,14 @@ public final class MainFrame extends JFrame {
 
         titlePanel = new TitlePanel(router, this::onConnected);
         lobbyPanel = new LobbyPanel(this::sendMessage);
+        resultPanel = new ResultPanel(() -> show(Screen.LOBBY));
 
         registerMessageHandlers();
 
         addScreen(Screen.TITLE, titlePanel);
         addScreen(Screen.LOBBY, lobbyPanel);
         addScreen(Screen.GAME, gameScreen);
-        addScreen(Screen.RESULT, new PlaceholderScreen("결과 · 최종 순위 (F3)"));
+        addScreen(Screen.RESULT, resultPanel);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -100,6 +102,11 @@ public final class MainFrame extends JFrame {
             connection = null;
             show(Screen.TITLE);
             titlePanel.showError("서버와의 연결이 끊어졌습니다.");
+        });
+
+        router.on(MessageType.END, message -> {
+            resultPanel.updateRankings(message);
+            show(Screen.RESULT);
         });
     }
 

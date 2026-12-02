@@ -107,6 +107,47 @@ public class ScoreBoard {
         return tokens;
     }
 
+    public record RankEntry(int rank, String nickname, int score) {}
+
+    /**
+     * 동점 처리 규칙(점수 내림차순, 동점 시 공동 순위 1·1·3 방식 + 닉네임 오름차순)을 적용해
+     * 최종 순위 목록을 반환한다 (#20, F3).
+     */
+    public synchronized List<RankEntry> getFinalRankings() {
+        var ranked = getRankedScores();
+        List<RankEntry> rankings = new ArrayList<>();
+        int currentRank = 1;
+
+        for (int i = 0; i < ranked.size(); i++) {
+            var entry = ranked.get(i);
+            if (i > 0 && !entry.getValue().equals(ranked.get(i - 1).getValue())) {
+                currentRank = i + 1;
+            }
+            rankings.add(new RankEntry(currentRank, entry.getKey(), entry.getValue()));
+        }
+        return rankings;
+    }
+
+    /**
+     * {@code MessageType.END} 전송용 {@code 순위:닉네임:점수} 배열을 반환한다 (#20, F3).
+     */
+    public synchronized String[] toEndTokens() {
+        var rankings = getFinalRankings();
+        String[] tokens = new String[rankings.size()];
+        for (int i = 0; i < rankings.size(); i++) {
+            RankEntry r = rankings.get(i);
+            tokens[i] = r.rank() + ":" + r.nickname() + ":" + r.score();
+        }
+        return tokens;
+    }
+
+    /**
+     * 새 판 시작 시 모든 참가자의 점수를 0점으로 초기화한다 (#20).
+     */
+    public synchronized void resetScores() {
+        scores.replaceAll((nickname, score) -> 0);
+    }
+
     private int parseDifficultyScore(String difficulty) {
         try {
             return Integer.parseInt(difficulty.strip());
