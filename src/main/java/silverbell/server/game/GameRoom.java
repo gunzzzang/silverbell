@@ -139,6 +139,12 @@ public class GameRoom implements ConnectionListener {
                     broadcaster.broadcast(Message.of(MessageType.COUNTDOWN, "0"));
                     broadcaster.broadcast(Message.of(MessageType.SYSTEM, "인원이 부족해 게임 시작이 취소되었습니다."));
                 }
+
+                // 게임 중 혼자 남았을 때 한 판 종료 (#20, #22)
+                if (isGaming && players.size() == 1) {
+                    finishGame();
+                }
+
                 broadcastUsersList();
                 broadcastScoreBoard();
             } else {
@@ -184,6 +190,13 @@ public class GameRoom implements ConnectionListener {
         if (!isGaming) {
             return;
         }
+
+        // 정해진 문제 수를 다 풀었거나 덱에 더 이상 문제가 없으면 한 판 종료 (#20)
+        if (questionNumber >= GameConfig.QUESTIONS_PER_GAME) {
+            finishGame();
+            return;
+        }
+
         this.currentQuestion = questionDeck.drawNext();
         this.questionNumber++;
         this.roundActive = true;
@@ -569,6 +582,8 @@ public class GameRoom implements ConnectionListener {
                     cancelCountdown();
                     countingDown = false;
                     isGaming = true;
+                    scoreBoard.resetScores();
+                    broadcastScoreBoard();
                     for (Player p : players) {
                         p.setReady(false);
                     }
@@ -596,6 +611,7 @@ public class GameRoom implements ConnectionListener {
     /** 테스트용: 카운트다운 3초를 기다리지 않고 즉시 첫 문제를 시작한다 (#19). */
     synchronized void startImmediatelyForTest() {
         this.isGaming = true;
+        scoreBoard.resetScores();
         this.questionNumber = 0;
         startNextQuestion();
     }
@@ -607,6 +623,36 @@ public class GameRoom implements ConnectionListener {
             snapshot.add(new Player(p));
         }
         return snapshot;
+    }
+
+    /**
+     * 게임 진행 중 참가자가 혼자 남았을 때 한 판을 종료한다 (#20, Q7).
+     * #22(퇴장 처리)에서 호출할 수 있도록 공개 메서드로 제공한다.
+     */
+    public synchronized void endGameIfSinglePlayer() {
+        if (isGaming && players.size() <= 1) {
+            finishGame();
+        }
+    }
+
+    /**
+     * 한 판을 종료하고 최종 순위(END)를 모든 참가자에게 브로드캐스트한다 (#20, F3).
+     */
+    public synchronized void finishGame() {
+        if (!isGaming) {
+            return;
+        }
+        this.isGaming = false;
+        this.roundActive = false;
+        this.revealedHintCount = 0;
+        questionTimer.stop();
+        answerTimer.stop();
+        if (nextQuestionTask != null && !nextQuestionTask.isCancelled()) {
+            nextQuestionTask.cancel(false);
+        }
+
+        String[] endTokens = scoreBoard.toEndTokens();
+        broadcaster.broadcast(Message.of(MessageType.END, endTokens));
     }
 
     // 테스트 및 추후 게임 진행 상태 제어용
