@@ -36,6 +36,39 @@ class BellQueueTest {
     }
 
     @Test
+    @DisplayName("나간 사람을 줄에서 빼면 뒷사람들이 한 칸씩 당겨진다")
+    void removeLeavingPlayer() {
+        // given
+        BellQueue queue = new BellQueue();
+        queue.add("주성", 0);
+        queue.add("이건", 0);
+        queue.add("민수", 0);
+
+        // when
+        boolean removed = queue.remove("주성");
+
+        // then
+        assertTrue(removed);
+        assertEquals(List.of("이건", "민수"), queue.order());
+        assertEquals("이건", queue.current());
+    }
+
+    @Test
+    @DisplayName("줄에 없는 사람을 빼려고 하면 false이고 줄은 그대로다")
+    void removeNotInLine() {
+        // given
+        BellQueue queue = new BellQueue();
+        queue.add("주성", 0);
+
+        // when
+        boolean removed = queue.remove("이건");
+
+        // then
+        assertFalse(removed);
+        assertEquals(List.of("주성"), queue.order());
+    }
+
+    @Test
     @DisplayName("줄이 비어 있으면 지금 차례는 없다")
     void noTurnWhenEmpty() {
         // given

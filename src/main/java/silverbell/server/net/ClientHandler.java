@@ -139,6 +139,11 @@ public final class ClientHandler extends Thread {
             ServerLog.info("무시 " + who() + ": 이미 입장함");
             return;
         }
+        if (message.type() == MessageType.QUIT) { // 수업 /exit처럼 나가겠다고 하면 연결을 닫는다 (#22, G1)
+            ServerLog.info("나감 " + who());
+            close(); // readUTF가 깨어나 run()의 finally에서 퇴장 처리가 한 번만 돈다
+            return;
+        }
         try {
             if (!dispatcher.dispatch(nickname, message)) {
                 ServerLog.info("무시 " + who() + ": 서버가 처리하지 않는 종류 " + message.type());

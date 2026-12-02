@@ -126,6 +126,9 @@ public class GameRoom implements ConnectionListener {
             scoreBoard.removePlayer(nickname);
             broadcaster.broadcast(Message.of(MessageType.SYSTEM, nickname + "님이 퇴장했습니다."));
             if (!players.isEmpty()) {
+                if (roundActive) {
+                    leaveBellQueue(nickname); // 벨 줄에서 빼고, 답변 차례였으면 다음 사람에게 넘김 (#22)
+                }
                 // 방장이 나갔다면 남은 첫 번째 유저에게 방장 위임 및 준비 상태 해제 (#19)
                 if (players.stream().noneMatch(Player::isHost)) {
                     Player newHost = players.get(0);
@@ -395,6 +398,31 @@ public class GameRoom implements ConnectionListener {
         broadcastScoreBoard();
         broadcaster.broadcast(Message.of(MessageType.QUEUE, bellQueue.order().toArray(new String[0])));
 
+        continueAfterTurn(next);
+    }
+
+    /**
+     * 나간 사람을 벨 줄에서 빼고 바뀐 줄(QUEUE)을 알린다 (#22, G1 퇴장). 줄에 없었으면 아무것도 하지 않는다.
+     * 그 사람이 답변 차례였으면 감점 없이 차례를 끝내고 오답·시간 초과와 같은 방법으로 다음으로 넘어간다.
+     * 이걸 안 하면 답변 시간 10초가 그대로 흐르다 나간 사람에게 시간 초과 감점이 들어간다.
+     */
+    private void leaveBellQueue(String nickname) {
+        boolean wasTurn = nickname.equals(bellQueue.current()); // 빼기 전에 확인
+        if (!bellQueue.remove(nickname)) {
+            return;
+        }
+        broadcaster.broadcast(Message.of(MessageType.QUEUE, bellQueue.order().toArray(new String[0])));
+        if (wasTurn) {
+            answerTimer.stop(); // 나간 사람의 남은 답변 시간을 버린다
+            continueAfterTurn(bellQueue.current());
+        }
+    }
+
+    /**
+     * 차례가 끝난 뒤(오답·시간 초과 #21, 퇴장 #22) 다음으로 넘어간다.
+     * 다음 사람이 있으면 그 사람 차례, 모두 틀렸으면 5초 뒤 정답 공개, 아니면 문제 시간을 이어서 잰다.
+     */
+    private void continueAfterTurn(String next) {
         if (next != null) {
             startTurn(next);
         } else if (bellQueue.wrongCount() >= players.size()) { // 모두 틀림: 벨을 울릴 수 있는 사람이 없다 (틀린 뒤 나간 사람이 있어도 되게 >=)

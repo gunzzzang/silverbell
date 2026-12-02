@@ -317,6 +317,83 @@ class GameRoomTurnTest {
         assertEquals(List.of(), broadcaster.broadcasts());
     }
 
+    @Test
+    @DisplayName("답변 차례인 사람이 나가면 감점 없이 다음 사람에게 차례를 넘기고 답변 시간을 다시 잰다")
+    void leavingTurnPlayerPassesTurnToNext() throws IOException {
+        // given
+        GameRoom room = startedRoom();
+        room.buzz("주성");
+        room.buzz("이건");
+        broadcaster.clear();
+
+        // when
+        room.left("주성");
+
+        // then
+        assertEquals(List.of(
+                Message.of(MessageType.SYSTEM, "주성님이 퇴장했습니다."),
+                Message.of(MessageType.QUEUE, "이건"),
+                Message.of(MessageType.TURN, "이건", String.valueOf(GameConfig.ANSWER_TIME_MS))
+        ), broadcaster.broadcasts().subList(0, 3));
+        assertEquals(2, answerTimer.startCount);
+        assertTrue(questionTimer.paused);
+    }
+
+    @Test
+    @DisplayName("줄에 남은 사람 없이 답변 차례인 사람이 나가면 빈 차례를 보내고 문제 시간을 이어서 잰다")
+    void leavingLastTurnPlayerResumesQuestionTime() throws IOException {
+        // given
+        GameRoom room = startedRoom();
+        room.buzz("주성");
+        broadcaster.clear();
+
+        // when
+        room.left("주성");
+
+        // then
+        assertEquals(List.of(
+                Message.of(MessageType.SYSTEM, "주성님이 퇴장했습니다."),
+                Message.of(MessageType.QUEUE),
+                Message.of(MessageType.TURN)
+        ), broadcaster.broadcasts().subList(0, 3));
+        assertFalse(answerTimer.running);
+        assertFalse(questionTimer.paused);
+    }
+
+    @Test
+    @DisplayName("줄 뒤에 선 사람이 나가면 줄에서만 빠지고 지금 차례의 답변 시간은 그대로 잰다")
+    void leavingWaitingPlayerKeepsTurn() throws IOException {
+        // given
+        GameRoom room = startedRoom();
+        room.buzz("주성");
+        room.buzz("이건");
+        broadcaster.clear();
+
+        // when
+        room.left("이건");
+
+        // then
+        assertEquals(Message.of(MessageType.QUEUE, "주성"), broadcaster.broadcasts().get(1));
+        assertEquals(1, answerTimer.startCount);
+        assertTrue(answerTimer.running);
+    }
+
+    @Test
+    @DisplayName("답변 차례인 사람이 나간 뒤 늦게 온 그 사람의 시간 초과는 무시된다")
+    void ignoreLateTimeUpAfterTurnPlayerLeft() throws IOException {
+        // given
+        GameRoom room = startedRoom();
+        room.buzz("주성");
+        room.left("주성");
+        broadcaster.clear();
+
+        // when
+        answerTimer.timeUp();
+
+        // then
+        assertEquals(List.of(), broadcaster.broadcasts());
+    }
+
     /** 세 명이 입장하고 방장이 게임을 시작해 단답형 한 문제가 떠 있는 방. 타이머 두 개는 기록용으로 바꿔 넣는다. */
     private GameRoom startedRoom() throws IOException {
         QuestionDeck deck = new QuestionDeck();
