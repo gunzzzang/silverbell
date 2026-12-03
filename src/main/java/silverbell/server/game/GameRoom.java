@@ -460,6 +460,47 @@ public class GameRoom implements ConnectionListener {
         );
     }
 
+    /**
+     * 방장이 {@code /skip}을 치면 지금 문제를 넘긴다 (#25, B4). 정답을 공개하고 다음 문제로 간다({@link #finishRound()}).
+     * 방장이 아니거나 문제 진행 중이 아니면 무시한다.
+     */
+    public synchronized void skip(String requesterNickname) {
+        if (!roundActive || !isHostPlayer(requesterNickname)) {
+            return;
+        }
+        broadcaster.broadcast(Message.of(MessageType.SYSTEM, "방장이 문제를 넘겼어요"));
+        finishRound();
+    }
+
+    /**
+     * 귓속말을 대상에게만 보낸다 (#25, B4). 방에 없는 닉네임이면 보낸 사람에게만 안내한다.
+     */
+    public synchronized void whisper(String from, String to, String text) {
+        if (!hasPlayer(to)) {
+            broadcaster.sendTo(from, Message.of(MessageType.SYSTEM, to + " 님은 방에 없어요"));
+            return;
+        }
+        broadcaster.sendTo(to, Message.of(MessageType.WHISPER, from, text)); // 대상 한 사람에게만 (수업 /to)
+    }
+
+    private boolean hasPlayer(String nickname) {
+        for (Player p : players) {
+            if (p.getNickname().equals(nickname)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isHostPlayer(String nickname) {
+        for (Player p : players) {
+            if (p.getNickname().equals(nickname)) {
+                return p.isHost();
+            }
+        }
+        return false;
+    }
+
     private String formatRevealAnswer(Question q) {
         if ("4지선다".equals(q.getType())) {
             // answers.get(0)은 "1"~"4" 번호이므로 보기 텍스트도 함께 표시
