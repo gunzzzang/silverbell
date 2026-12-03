@@ -35,7 +35,7 @@ import silverbell.common.MessageType;
  * 소리 파일은 {@code src/main/resources/sounds/}의 WAV이고, 출처는 README에 적었다.
  * 파일이 없거나 재생에 실패해도(소리 장치가 없는 PC 등) 로그만 남기고 게임은 계속된다.
  */
-public class SoundPlayer {
+class SoundPlayer {
 
     static final String QUESTION = "question";
     static final String BELL = "bell";
@@ -55,14 +55,14 @@ public class SoundPlayer {
     /** 지금 문제에서 정답이 나왔는지. 나왔으면 정답 공개 소리를 내지 않는다. */
     private boolean correctThisRound;
 
-    public SoundPlayer() {
+    SoundPlayer() {
         for (String name : NAMES) {
             load(name);
         }
     }
 
     /** 받을 메시지를 등록한다. 화면 고치기처럼 EDT에서 불린다({@link MessageRouter}). */
-    public void register(MessageRouter router) {
+    void register(MessageRouter router) {
         router.on(MessageType.QUESTION, message -> onQuestion());
         router.on(MessageType.QUEUE, message -> onQueue(message));
         router.on(MessageType.RESULT, message -> onResult(message));

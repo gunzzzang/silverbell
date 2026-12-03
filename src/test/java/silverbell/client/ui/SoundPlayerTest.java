@@ -1,5 +1,6 @@
 package silverbell.client.ui;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
@@ -131,9 +132,7 @@ class SoundPlayerTest {
         // given
         SoundPlayer realPlayer = new SoundPlayer();
 
-        // when
-        realPlayer.play("없는소리");
-
-        // then (예외가 나지 않으면 통과: 파일이 없어도 게임은 계속된다)
+        // when · then (파일이 없어도 예외 없이 넘어가야 게임이 계속된다)
+        assertDoesNotThrow(() -> realPlayer.play("없는소리"));
     }
 }
