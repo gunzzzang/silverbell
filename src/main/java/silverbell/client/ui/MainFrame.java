@@ -87,6 +87,7 @@ public final class MainFrame extends JFrame {
         router.on(MessageType.USERS, lobbyPanel::updateUsers);
         router.on(MessageType.CHAT, lobbyPanel::appendChat);
         router.on(MessageType.SYSTEM, lobbyPanel::appendSystem);
+        router.on(MessageType.WHISPER, message -> lobbyPanel.appendWhisper(message)); // #25
 
         // #11 임시 화면 전환: 첫 QUESTION이 오면 모든 참가자를 게임 화면으로 전환한다 (#19에서 COUNTDOWN으로 교체)
         // 게임 시작 카운트다운이 시작되면 대기실에서 게임 화면으로 전환한다 (#19, A3)
@@ -115,8 +116,15 @@ public final class MainFrame extends JFrame {
     }
 
     private void sendMessage(Message message) {
-        if (connection != null) {
-            connection.send(message);
+        if (connection == null) {
+            return;
+        }
+        connection.send(message);
+        if (message.type() == MessageType.QUIT) { // /gg 기권 (#25): 보낸 뒤 연결을 닫고 타이틀로
+            connection.close();
+            connection = null;
+            show(Screen.TITLE);
+            titlePanel.showError("기권했어요");
         }
     }
 

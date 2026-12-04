@@ -93,7 +93,14 @@ final class LobbyPanel extends JPanel {
         if (text == null || text.isBlank()) {
             return;
         }
-        messageSender.accept(Message.of(MessageType.CHAT, text));
+        Message message = ChatCommand.toMessage(text); // 명령어면 WHISPER·START·SKIP·QUIT으로 (#25)
+        if (message != null) {
+            messageSender.accept(message);
+        }
+        String local = ChatCommand.localLine(text); // /help·귓속말 확인은 내 채팅창에만
+        if (local != null) {
+            appendLine(local);
+        }
         chatInput.setText("");
         chatInput.requestFocusInWindow();
     }
@@ -159,6 +166,14 @@ final class LobbyPanel extends JPanel {
     /** SYSTEM 메시지 수신 시 [시스템] 접두어를 붙여 출력한다. */
     void appendSystem(Message message) {
         appendLine("[시스템] " + message.body());
+    }
+
+    /** WHISPER 수신 시 「[귓속말] 이건: 안녕」으로 추가한다 (#25). */
+    void appendWhisper(Message message) {
+        String line = ChatCommand.whisperLine(message);
+        if (line != null) {
+            appendLine(line);
+        }
     }
 
     void reset() {

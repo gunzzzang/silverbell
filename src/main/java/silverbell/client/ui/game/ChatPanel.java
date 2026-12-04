@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.ChatCommand;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -70,6 +71,7 @@ class ChatPanel extends JPanel {
     void register(MessageRouter router) {
         router.on(MessageType.CHAT, message -> appendChat(message));
         router.on(MessageType.SYSTEM, message -> appendSystem(message));
+        router.on(MessageType.WHISPER, message -> appendWhisper(message)); // #25
     }
 
     /** {@code CHAT|주성;ㅋㅋ} → 「주성: ㅋㅋ」. 내용은 마지막 값이라 {@code ;}가 있어도 그대로 나온다. */
@@ -83,6 +85,14 @@ class ChatPanel extends JPanel {
     /** {@code SYSTEM|주성 님이 벨을 울렸어요!} → 「[시스템] 주성 님이 벨을 울렸어요!」 */
     private void appendSystem(Message message) {
         appendLine("[시스템] " + message.body());
+    }
+
+    /** {@code WHISPER|이건;안녕} → 「[귓속말] 이건: 안녕」 (#25) */
+    private void appendWhisper(Message message) {
+        String line = ChatCommand.whisperLine(message);
+        if (line != null) {
+            appendLine(line);
+        }
     }
 
     /** 한 줄 추가하고 맨 아래로 내린다 (수업 JavaChatClientView의 AppendText와 같은 방식) */
@@ -112,7 +122,14 @@ class ChatPanel extends JPanel {
         public void actionPerformed(ActionEvent e) {
             String text = txtChat.getText();
             if (!text.isBlank()) {
-                sender.send(Message.of(MessageType.CHAT, text));
+                Message message = ChatCommand.toMessage(text); // 명령어면 WHISPER·START·SKIP·QUIT으로 (#25)
+                if (message != null) {
+                    sender.send(message);
+                }
+                String local = ChatCommand.localLine(text); // /help·귓속말 확인은 내 채팅창에만
+                if (local != null) {
+                    appendLine(local);
+                }
             }
             closeInput();
         }
