@@ -474,13 +474,25 @@ public class GameRoom implements ConnectionListener {
 
     /**
      * 귓속말을 대상에게만 보낸다 (#25, B4). 방에 없는 닉네임이면 보낸 사람에게만 안내한다.
+     * 단답형 문제 중 정답이 들어가면 채팅처럼 가린다(#24, N6). 귓속말로 정답을 알려주는 걸 막는다.
      */
     public synchronized void whisper(String from, String to, String text) {
         if (!hasPlayer(to)) {
             broadcaster.sendTo(from, Message.of(MessageType.SYSTEM, to + " 님은 방에 없어요"));
             return;
         }
-        broadcaster.sendTo(to, Message.of(MessageType.WHISPER, from, text)); // 대상 한 사람에게만 (수업 /to)
+        broadcaster.sendTo(to, Message.of(MessageType.WHISPER, from, maskAnswer(text))); // 대상 한 사람에게만 (수업 /to)
+    }
+
+    /**
+     * 단답형 문제 진행 중이면 정답이 들어간 글을 가린다(#24). 채팅({@link #chat})과 귓속말({@link #whisper})이 같이 쓴다.
+     * 그 밖에는 원문 그대로.
+     */
+    private String maskAnswer(String text) {
+        if (roundActive && currentQuestion != null && "단답형".equals(currentQuestion.getType())) {
+            return ChatMasker.maskIfContainsAnswer(text, currentQuestion.getAnswers());
+        }
+        return text;
     }
 
     private boolean hasPlayer(String nickname) {
@@ -740,10 +752,7 @@ public class GameRoom implements ConnectionListener {
      * 4지선다 문제이거나 라운드가 끝난 뒤에는 원문 그대로 전달한다.
      */
     public synchronized void chat(String sender, String text) {
-        String textToSend = text;
-        if (roundActive && currentQuestion != null && "단답형".equals(currentQuestion.getType())) {
-            textToSend = ChatMasker.maskIfContainsAnswer(text, currentQuestion.getAnswers());
-        }
+        String textToSend = maskAnswer(text);
         if (textToSend.equals(text)) {
             broadcaster.broadcast(Message.of(MessageType.CHAT, sender, text));
         } else {

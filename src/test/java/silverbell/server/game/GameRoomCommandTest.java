@@ -68,6 +68,20 @@ class GameRoomCommandTest {
     }
 
     @Test
+    @DisplayName("단답형 문제 중 귓속말에 정답이 들어가면 받는 사람에게는 가려서 보낸다")
+    void whisperMasksAnswerDuringShortQuestion() {
+        // given
+        room.startImmediatelyForTest();
+        broadcaster.clear();
+
+        // when
+        room.whisper("이건", "주성", "정답은 서브넷마스크");
+
+        // then
+        assertEquals(List.of(Message.of(MessageType.WHISPER, "이건", "***")), broadcaster.sentTo("주성"));
+    }
+
+    @Test
     @DisplayName("방장이 문제 중에 skip하면 안내 후 정답을 공개한다")
     void hostSkipRevealsAnswer() {
         // given
