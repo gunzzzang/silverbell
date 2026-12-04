@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 import silverbell.server.game.Broadcaster;
+import silverbell.server.game.GameRoom;
 
 class ChatHandlerTest {
 
@@ -35,7 +36,8 @@ class ChatHandlerTest {
     @BeforeEach
     void setUp() {
         broadcaster = new DummyBroadcaster();
-        chatHandler = new ChatHandler(broadcaster);
+        GameRoom gameRoom = new GameRoom(broadcaster);
+        chatHandler = new ChatHandler(gameRoom);
     }
 
     @Test

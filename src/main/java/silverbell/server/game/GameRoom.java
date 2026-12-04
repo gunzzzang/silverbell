@@ -688,6 +688,27 @@ public class GameRoom implements ConnectionListener {
         this.isGaming = gaming;
     }
 
+    /**
+     * 채팅 메시지를 전송한다 (#24, B3 정답 가리기·N6 정답 노출 방지).
+     *
+     * <p>라운드 진행 중({@code roundActive})이고 단답형 문제일 때만 정답 포함 여부를 검사해 가린다.
+     * 4지선다 문제이거나 라운드가 끝난 뒤에는 원문 그대로 전달한다.
+     */
+    public synchronized void chat(String sender, String text) {
+        String textToSend = text;
+        if (roundActive && currentQuestion != null && "단답형".equals(currentQuestion.getType())) {
+            textToSend = ChatMasker.maskIfContainsAnswer(text, currentQuestion.getAnswers());
+        }
+        if (textToSend.equals(text)) {
+            broadcaster.broadcast(Message.of(MessageType.CHAT, sender, text));
+        } else {
+            for (Player p : players) {
+                String perUserText = p.getNickname().equals(sender) ? text : textToSend;
+                broadcaster.sendTo(p.getNickname(), Message.of(MessageType.CHAT, sender, perUserText));
+            }
+        }
+    }
+
     public static class Player {
         private final String nickname;
         private boolean isHost;
