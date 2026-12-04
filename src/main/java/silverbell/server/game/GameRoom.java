@@ -640,6 +640,9 @@ public class GameRoom implements ConnectionListener {
     synchronized void startImmediatelyForTest() {
         this.isGaming = true;
         scoreBoard.resetScores();
+        for (Player p : players) {
+            p.setReady(false);
+        }
         this.questionNumber = 0;
         startNextQuestion();
     }
@@ -681,6 +684,7 @@ public class GameRoom implements ConnectionListener {
 
         String[] endTokens = scoreBoard.toEndTokens();
         broadcaster.broadcast(Message.of(MessageType.END, endTokens));
+        broadcastUsersList();
     }
 
     // 테스트 및 추후 게임 진행 상태 제어용

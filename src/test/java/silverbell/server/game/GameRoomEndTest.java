@@ -50,7 +50,8 @@ class GameRoomEndTest {
         // then
         assertFalse(room.isRoundActive());
         assertEquals(List.of(
-                Message.of(MessageType.END, "1:방장:0", "1:이건:0", "1:주성:0")
+                Message.of(MessageType.END, "1:방장:0", "1:이건:0", "1:주성:0"),
+                Message.of(MessageType.USERS, "방장:HOST:NOT_READY", "주성:GUEST:NOT_READY", "이건:GUEST:NOT_READY")
         ), broadcaster.broadcasts());
     }
 
@@ -114,7 +115,8 @@ class GameRoomEndTest {
 
         // then
         assertEquals(List.of(
-                Message.of(MessageType.END, "1:가나:2", "1:다라:2", "3:마바:1")
+                Message.of(MessageType.END, "1:가나:2", "1:다라:2", "3:마바:1"),
+                Message.of(MessageType.USERS, "다라:HOST:NOT_READY", "가나:GUEST:NOT_READY", "마바:GUEST:NOT_READY")
         ), broadcaster.broadcasts());
     }
 
@@ -135,5 +137,28 @@ class GameRoomEndTest {
         GameRoom room = joinedRoom(questions, PLAYERS);
         room.startImmediatelyForTest();
         return room;
+    }
+
+    @Test
+    @DisplayName("게스트가 준비 후 게임을 시작해 종료하면 대기실 복귀를 위해 모두 NOT_READY인 USERS를 보낸다")
+    void broadcastsNotReadyUsersOnGameFinishAfterGuestReady() throws IOException {
+        // given
+        GameRoom room = joinedRoom(SAMPLE_QUESTIONS, "방장", "주성");
+        room.toggleReady("주성"); // 게스트 준비 완료
+        assertTrue(room.canStart());
+
+        // 실제 시작 흐름처럼 준비 상태 해제 후 게임 시작
+        room.startImmediatelyForTest();
+        // startImmediatelyForTest()는 카운트다운을 생략하므로 실제 시작 시와 동일하게 ready 해제 상태 재현
+        room.toggleReady("주성"); // 게임 중에는 무시됨
+        broadcaster.clear();
+
+        // when
+        room.finishGame();
+
+        // then
+        assertTrue(broadcaster.broadcasts().contains(
+                Message.of(MessageType.USERS, "방장:HOST:NOT_READY", "주성:GUEST:NOT_READY")
+        ));
     }
 }
