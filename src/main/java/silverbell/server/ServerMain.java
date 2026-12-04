@@ -68,11 +68,13 @@ public final class ServerMain {
 
     /** 메시지 종류별 핸들러를 등록한다. 서버로 오면 안 되는 종류(SCORE 등)는 등록하지 않아 무시된다(N7). */
     private static void registerHandlers(MessageDispatcher dispatcher, ClientRegistry registry, GameRoom gameRoom) {
-        dispatcher.register(MessageType.CHAT, new ChatHandler(registry));
+        dispatcher.register(MessageType.CHAT, new ChatHandler(gameRoom));
         dispatcher.register(MessageType.READY, new ReadyHandler(gameRoom));
         dispatcher.register(MessageType.START, new StartHandler(gameRoom));
         dispatcher.register(MessageType.BUZZ, new BuzzHandler(gameRoom));
         dispatcher.register(MessageType.ANSWER, new AnswerHandler(gameRoom));
+        dispatcher.register(MessageType.WHISPER, new WhisperHandler(gameRoom)); // #25
+        dispatcher.register(MessageType.SKIP, new SkipHandler(gameRoom));       // #25
     }
 
     private static int parsePort(String[] args) {

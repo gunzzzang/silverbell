@@ -141,6 +141,9 @@ public final class ClientHandler extends Thread {
         }
         if (message.type() == MessageType.QUIT) { // 수업 /exit처럼 나가겠다고 하면 연결을 닫는다 (#22, G1)
             ServerLog.info("나감 " + who());
+            if (nickname != null && "gg".equals(message.body())) { // /gg 기권 (#25): 퇴장 알림 앞에 기권 안내
+                registry.broadcast(Message.of(MessageType.SYSTEM, nickname + " 님이 기권했어요"));
+            }
             close(); // readUTF가 깨어나 run()의 finally에서 퇴장 처리가 한 번만 돈다
             return;
         }
