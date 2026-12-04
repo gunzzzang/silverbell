@@ -73,6 +73,8 @@ public final class ServerMain {
         dispatcher.register(MessageType.START, new StartHandler(gameRoom));
         dispatcher.register(MessageType.BUZZ, new BuzzHandler(gameRoom));
         dispatcher.register(MessageType.ANSWER, new AnswerHandler(gameRoom));
+        dispatcher.register(MessageType.WHISPER, new WhisperHandler(gameRoom)); // #25
+        dispatcher.register(MessageType.SKIP, new SkipHandler(gameRoom));       // #25
     }
 
     private static int parsePort(String[] args) {
