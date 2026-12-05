@@ -74,6 +74,7 @@ public final class MainFrame extends JFrame {
 
     /** 접속 전에 받을 메시지 처리를 모두 등록한다(등록된 콜백은 EDT에서 실행됨). */
     private void registerMessageHandlers() {
+        new SoundPlayer().register(router); // 효과음은 영역 클래스가 아니라 이 클래스 하나가 받아서 낸다 (#28)
         router.on(MessageType.JOIN_OK, message -> {
             lobbyPanel.reset();
             lobbyPanel.setMyNickname(titlePanel.getNickname());

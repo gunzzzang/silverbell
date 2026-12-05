@@ -180,6 +180,7 @@ CONTRIBUTING의 테스트 규칙(이름 "~하면 ~된다", `// given`·`// when`
 | `AutoCloseable` | `SocketServer`, `ServerConnection` | JUnit에서 서버·연결을 켰다 끄기 |
 | JUnit 5, Gradle | `src/test`, `build.gradle` | `game` 패키지 단위 테스트, CI |
 | `ScheduledExecutorService` | `QuestionTimer`, `GameRoom`의 다음 문제 예약 | 서버 쪽 타이머(문제 20초 #11, 답변 10초 #21). 수업에는 화면용 `javax.swing.Timer`만 있었고, 라인 A가 #11에서 정함. 멈춤·재개·중단이 필요해서 `QuestionTimer` 한 클래스에 모으고, 답변 타이머(#21)는 같은 클래스를 하나 더 만들어 씀 |
+| `javax.sound.sampled` (`AudioSystem`, `Clip`) | `SoundPlayer` | 효과음(#28, H3). 수업에 소리 재생이 없었음. JDK 기본이라 외부 라이브러리 없이 WAV 재생. 소리마다 `Clip`을 새로 만들어 연달아 나도 안 끊김 |
 
 **기본으로 쓰지 않는 것** (위 표의 서버 타이머만 예외): `java.util.concurrent` 전부(`ExecutorService`, `ConcurrentHashMap`, `CopyOnWriteArrayList`, `Atomic*`), `java.util.function`·메서드 참조, `ObjectOutputStream` 직렬화, JSON 라이브러리, NIO, 외부 라이브러리, Stream API, 여러 줄짜리 람다. 이걸로 할 일은 `Vector`·`synchronized`·`volatile`·우리 인터페이스로 해요.
 
