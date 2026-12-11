@@ -26,6 +26,10 @@ public class ScoreBoard {
         }
     }
 
+    public int calculateCorrectScore(String difficulty, int hintCount) {
+        return calculateCorrectScore(difficulty, hintCount, false);
+    }
+
     /**
      * 정답 시 얻는 점수를 계산한다.
      * 규칙: 난이도 점수 - 공개된 초성 힌트 수, 최소 {@link GameConfig#MIN_CORRECT_SCORE}점.
@@ -34,9 +38,14 @@ public class ScoreBoard {
      * @param hintCount  공개된 초성 힌트 수
      * @return 계산된 정답 점수
      */
-    public int calculateCorrectScore(String difficulty, int hintCount) {
+    public int calculateCorrectScore(String difficulty, int hintCount, boolean isGoldenBell) {
         int baseScore = parseDifficultyScore(difficulty);
-        return Math.max(GameConfig.MIN_CORRECT_SCORE, baseScore - Math.max(0, hintCount));
+        int score = Math.max(GameConfig.MIN_CORRECT_SCORE, baseScore - Math.max(0, hintCount));
+        return isGoldenBell ? score * GameConfig.GOLDEN_BELL_MULTIPLIER : score;
+    }
+
+    public synchronized int addCorrectScore(String nickname, String difficulty, int hintCountAtBuzz) {
+        return addCorrectScore(nickname, difficulty, hintCountAtBuzz, false);
     }
 
     /**
@@ -48,14 +57,17 @@ public class ScoreBoard {
      * @param hintCountAtBuzz 벨을 울린 순간까지 공개된 힌트 수 (#14가 기록해 #16이 전달)
      * @return 이번 정답으로 얻은 점수 (점수판에 없는 닉네임이면 0)
      */
-    public synchronized int addCorrectScore(String nickname, String difficulty, int hintCountAtBuzz) {
+    public synchronized int addCorrectScore(String nickname, String difficulty, int hintCountAtBuzz, boolean isGoldenBell) {
         if (nickname == null || !scores.containsKey(nickname)) {
             return 0; // 이미 나간 사람
         }
-        int baseScore = parseDifficultyScore(difficulty);
-        int earned = Math.max(GameConfig.MIN_CORRECT_SCORE, baseScore - Math.max(0, hintCountAtBuzz));
+        int earned = calculateCorrectScore(difficulty, hintCountAtBuzz, isGoldenBell);
         scores.merge(nickname, earned, Integer::sum);
         return earned;
+    }
+
+    public synchronized int applyPenalty(String nickname) {
+        return applyPenalty(nickname, false);
     }
 
     /**
@@ -65,11 +77,14 @@ public class ScoreBoard {
      * @param nickname 감점 대상 닉네임
      * @return 변동된 점수 (음수, 예: -1 / 점수판에 없는 닉네임이면 0)
      */
-    public synchronized int applyPenalty(String nickname) {
+    public synchronized int applyPenalty(String nickname, boolean isGoldenBell) {
         if (nickname == null || !scores.containsKey(nickname)) {
             return 0; // 이미 나간 사람
         }
-        int delta = -GameConfig.WRONG_PENALTY;
+        int multiplier = (isGoldenBell && GameConfig.GOLDEN_BELL_PENALTY_DOUBLE)
+                ? GameConfig.GOLDEN_BELL_MULTIPLIER
+                : 1;
+        int delta = -(GameConfig.WRONG_PENALTY * multiplier);
         scores.merge(nickname, delta, Integer::sum);
         return delta;
     }
