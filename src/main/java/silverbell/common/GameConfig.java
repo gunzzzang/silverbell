@@ -43,6 +43,8 @@ public final class GameConfig {
     public static final int WRONG_PENALTY = 1;
     /** H1 골든벨 문제 점수 배수 */
     public static final int GOLDEN_BELL_MULTIPLIER = 2;
+    /** H1 골든벨 문제 오답·시간 초과 감점도 2배 적용 여부 */
+    public static final boolean GOLDEN_BELL_PENALTY_DOUBLE = true;
 
     // ── 한 판 ──────────────────────────────────
     /** Q7 종료 조건 — 한 판 문제 수 (Q11 발표 시간 보고 확정) */

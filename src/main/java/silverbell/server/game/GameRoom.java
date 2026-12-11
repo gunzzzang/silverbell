@@ -206,6 +206,14 @@ public class GameRoom implements ConnectionListener {
         this.revealedHintCount = 0; // 새 문제마다 공개된 힌트 수 초기화 (#18)
         bellQueue.reset(); // 새 문제마다 벨 줄·틀린 사람·힌트 기록을 비운다 (#14)
 
+        // 마지막 문제(골든벨 문제) 시작 전 모두에게 공지 (#29, H1)
+        if (isGoldenBellQuestion()) {
+            broadcaster.broadcast(Message.of(
+                    MessageType.SYSTEM,
+                    "🔔 마지막 문제는 골든벨 문제! (점수 " + GameConfig.GOLDEN_BELL_MULTIPLIER + "배)"
+            ));
+        }
+
         // 단답형은 choices가 비어 있으므로 4칸을 빈 문자열로 채워 프로토콜 9칸 형식을 유지
         List<String> choices = currentQuestion.getChoices();
         String c1 = choices.size() > 0 ? choices.get(0) : "";
@@ -249,7 +257,11 @@ public class GameRoom implements ConnectionListener {
         }
 
         this.revealedHintCount = stage;
-        int reducedScore = scoreBoard.calculateCorrectScore(currentQuestion.getDifficulty(), revealedHintCount);
+        int reducedScore = scoreBoard.calculateCorrectScore(
+                currentQuestion.getDifficulty(),
+                revealedHintCount,
+                isGoldenBellQuestion()
+        );
 
         // MessageType.HINT 규약: 힌트 단계;초성 힌트;바뀐 점수
         broadcaster.broadcast(Message.of(
@@ -266,6 +278,13 @@ public class GameRoom implements ConnectionListener {
      */
     public synchronized boolean isRoundActive() {
         return roundActive;
+    }
+
+    /**
+     * 현재 문제가 한 판의 마지막 문제(골든벨 문제)인지 반환한다 (#29, H1).
+     */
+    public synchronized boolean isGoldenBellQuestion() {
+        return questionNumber == GameConfig.QUESTIONS_PER_GAME;
     }
 
     /**
@@ -324,7 +343,12 @@ public class GameRoom implements ConnectionListener {
         }
         AnswerChecker checker = checkerSelector.select(currentQuestion.getType());
         if (checker.isCorrect(currentQuestion.getAnswers(), input)) {
-            int earned = scoreBoard.addCorrectScore(nickname, currentQuestion.getDifficulty(), bellQueue.hintCountOf(nickname));
+            int earned = scoreBoard.addCorrectScore(
+                    nickname,
+                    currentQuestion.getDifficulty(),
+                    bellQueue.hintCountOf(nickname),
+                    isGoldenBellQuestion()
+            );
             broadcaster.broadcast(Message.of(MessageType.SYSTEM, nickname + " 님 정답! +" + earned + "점"));
             broadcaster.broadcast(Message.of(MessageType.RESULT, nickname, AnswerResult.CORRECT, String.valueOf(earned)));
             broadcastScoreBoard();
@@ -386,7 +410,7 @@ public class GameRoom implements ConnectionListener {
      */
     private void passTurn(String nickname, String result) {
         answerTimer.stop(); // 오답이면 남은 답변 시간을 버린다 (시간 초과면 이미 멈춰 있음)
-        int delta = scoreBoard.applyPenalty(nickname); // -1 (음수 허용, Q6)
+        int delta = scoreBoard.applyPenalty(nickname, isGoldenBellQuestion()); // 골든벨 감점 규칙 적용 (#29)
         String next = bellQueue.next(); // 틀린 사람을 빼고 기록, 다음 차례를 받는다
 
         String notice = nickname + " 님 " + result + "! " + delta + "점";
