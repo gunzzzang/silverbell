@@ -1,12 +1,16 @@
 package silverbell.client.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -19,15 +23,18 @@ import silverbell.common.MessageType;
 
 /**
  * 대기실 화면 (S2). 참가자 목록과 채팅 영역을 제공한다.
+ *
+ * <p>모양(#26): 왼쪽 참가자 카드(방장은 노란 줄, 준비 완료는 초록 줄)와 준비·시작 버튼,
+ * 오른쪽 위 작은 칠판에 명령어 안내, 그 아래 채팅 카드, 맨 아래 입력칸.
  */
 final class LobbyPanel extends JPanel {
 
     private final DefaultListModel<String> userListModel = new DefaultListModel<>();
     private final JTextArea chatArea = new JTextArea();
     private final JTextField chatInput = new JTextField();
-    private final JButton sendButton = new JButton("전송");
+    private final JButton sendButton = new ThemeButton("전송", UiTheme.PAPER);
     /** 방장에게는 '게임 시작', 일반 참가자에게는 '준비' / '준비 취소'로 동작 (#19, A3, Q15) */
-    private final JButton actionButton = new JButton("준비");
+    private final JButton actionButton = new ThemeButton("준비");
 
     private final Consumer<Message> messageSender;
     private String myNickname;
@@ -36,7 +43,8 @@ final class LobbyPanel extends JPanel {
     LobbyPanel(Consumer<Message> messageSender) {
         super(new BorderLayout(8, 8));
         this.messageSender = messageSender;
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setBackground(UiTheme.BACKGROUND);
 
         initLayout();
         initEvents();
@@ -45,30 +53,90 @@ final class LobbyPanel extends JPanel {
     private void initLayout() {
         // 좌측: 참가자 목록 + 준비/시작 버튼
         JList<String> userList = new JList<>(userListModel);
-        JScrollPane userScroll = new JScrollPane(userList);
-        userScroll.setBorder(BorderFactory.createTitledBorder("참가자 목록"));
+        userList.setFont(UiTheme.body(Font.BOLD, 16)); // 닉네임은 사람이 정한 글이라 맑은 고딕 (UiTheme 참고)
+        userList.setBackground(UiTheme.PAPER);
+        userList.setFixedCellHeight(40);
+        userList.setFocusable(false);
+        userList.setCellRenderer(new DefaultListCellRenderer() { // 방장·준비 완료 줄에 색을 칠한다 (고르기 표시는 안 함)
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, false, false);
+                String text = String.valueOf(value);
+                if (text.startsWith("[방장]")) {
+                    setBackground(UiTheme.YELLOW);
+                } else if (text.endsWith("[준비 완료]")) {
+                    setBackground(UiTheme.GREEN_LIGHT);
+                } else {
+                    setBackground(UiTheme.PAPER);
+                }
+                setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 2, 0, UiTheme.PAPER), // 줄 사이 띄우기
+                        BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+                return this;
+            }
+        });
 
+        JPanel userCard = new CardPanel(new BorderLayout(0, 8), UiTheme.PAPER);
+        userCard.add(createHeader("참가자"), BorderLayout.NORTH);
+        userCard.add(createScroll(userList), BorderLayout.CENTER);
+
+        actionButton.setFont(UiTheme.title(24f));
         actionButton.setEnabled(false); // 방장(HOST)으로 확인되면 활성화
 
-        JPanel westPanel = new JPanel(new BorderLayout(0, 8));
-        westPanel.setPreferredSize(new Dimension(220, 0));
-        westPanel.add(userScroll, BorderLayout.CENTER);
+        JPanel westPanel = new JPanel(new BorderLayout(0, 12));
+        westPanel.setOpaque(false);
+        westPanel.setPreferredSize(new Dimension(240, 0));
+        westPanel.add(userCard, BorderLayout.CENTER);
         westPanel.add(actionButton, BorderLayout.SOUTH);
         add(westPanel, BorderLayout.WEST);
 
-        // 중앙: 채팅 영역
+        // 중앙: 명령어 안내 칠판 + 채팅 영역
+        JPanel guideBoard = new CardPanel(new BorderLayout(), UiTheme.WOOD, UiTheme.CHALKBOARD);
+        JLabel guideLabel = new JLabel("모두 준비되면 방장이 시작!    /w 닉네임 메시지 (귓속말)    /help (명령어)");
+        guideLabel.setFont(UiTheme.chalk(20f));
+        guideLabel.setForeground(UiTheme.CHALK);
+        guideBoard.add(guideLabel, BorderLayout.CENTER);
+
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
         chatArea.setWrapStyleWord(true);
-        JScrollPane chatScroll = new JScrollPane(chatArea);
-        chatScroll.setBorder(BorderFactory.createTitledBorder("채팅"));
-        add(chatScroll, BorderLayout.CENTER);
+        chatArea.setFont(UiTheme.body(Font.PLAIN, 15));
+        chatArea.setBackground(UiTheme.PAPER);
+        chatArea.setForeground(UiTheme.INK);
+        JPanel chatCard = new CardPanel(new BorderLayout(0, 8), UiTheme.PAPER);
+        chatCard.add(createHeader("채팅"), BorderLayout.NORTH);
+        chatCard.add(createScroll(chatArea), BorderLayout.CENTER);
+
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 12));
+        centerPanel.setOpaque(false);
+        centerPanel.add(guideBoard, BorderLayout.NORTH);
+        centerPanel.add(chatCard, BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
 
         // 하단: 입력창 + 전송 버튼
-        JPanel inputPanel = new JPanel(new BorderLayout(6, 0));
+        UiTheme.styleField(chatInput, 15);
+        JPanel inputPanel = new JPanel(new BorderLayout(8, 0));
+        inputPanel.setOpaque(false);
         inputPanel.add(chatInput, BorderLayout.CENTER);
         inputPanel.add(sendButton, BorderLayout.EAST);
         add(inputPanel, BorderLayout.SOUTH);
+    }
+
+    /** 카드 맨 위 제목 */
+    private JLabel createHeader(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(UiTheme.title(18f));
+        label.setForeground(UiTheme.INK);
+        return label;
+    }
+
+    /** 카드 안에 넣는 스크롤. 테두리를 없애고 바탕을 종이색으로 */
+    private JScrollPane createScroll(Component view) {
+        JScrollPane scroll = new JScrollPane(view);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(UiTheme.PAPER);
+        return scroll;
     }
 
     private void initEvents() {
