@@ -15,6 +15,7 @@ import javax.swing.Timer;
 import silverbell.client.net.MessageRouter;
 import silverbell.client.ui.CardPanel;
 import silverbell.client.ui.UiTheme;
+import silverbell.common.GameConfig;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -37,6 +38,10 @@ class QuestionPanel extends CardPanel {
     private static final Color BAR_BACKGROUND = new Color(0x24392C);
     private static final Color HINT_TEXT_COLOR = UiTheme.YELLOW;
     private static final Color REVEAL_TEXT_COLOR = UiTheme.CHALK;
+    /** 「문제 n · 유형 · 점수」 줄 평소 색 */
+    private static final Color INFO_TEXT_COLOR = UiTheme.CHALK_SUB;
+    /** 골든벨 문제(#29)일 때 「문제 n」 줄 강조색 */
+    private static final Color GOLDEN_BELL_COLOR = UiTheme.YELLOW;
 
     private final JLabel infoLabel = new JLabel("대기 중...", SwingConstants.LEFT);
     private final JTextArea questionArea = new JTextArea("문제");
@@ -54,12 +59,14 @@ class QuestionPanel extends CardPanel {
     private String currentQuestionType = "";
     private String currentBaseDifficulty = "";
 
+    private boolean isGoldenBell = false;
+
     QuestionPanel() {
         super(new BorderLayout(8, 4), UiTheme.WOOD, UiTheme.CHALKBOARD); // 나무 틀 칠판
 
         // 상단: 「문제 n · 유형 · 난이도 점수」
-        infoLabel.setFont(UiTheme.body(Font.BOLD, 15)); // 서버가 보낸 글은 기호까지 나오는 맑은 고딕 (UiTheme 참고)
-        infoLabel.setForeground(UiTheme.CHALK_SUB);
+        infoLabel.setFont(UiTheme.body(Font.BOLD, 15)); // 서버가 보낸 글은 기호까지 나오는 본문 글꼴 (UiTheme 참고)
+        infoLabel.setForeground(INFO_TEXT_COLOR);
         add(infoLabel, BorderLayout.NORTH);
 
         // 중단: 문제 영역: 「문제 n · 유형 · 난이도 점수」, 문제 글, 단답형 초성 힌트 칸, 남은 시간 바
@@ -148,7 +155,26 @@ class QuestionPanel extends CardPanel {
         int limitMs = Integer.parseInt(values[3]);
         String prompt = values[8];
 
-        infoLabel.setText("문제 " + currentQuestionNumber + " · " + currentQuestionType + " · 난이도 " + currentBaseDifficulty + "점");
+        int qNum = 0;
+        try {
+            qNum = Integer.parseInt(currentQuestionNumber.strip());
+        } catch (NumberFormatException ignored) {
+        }
+        this.isGoldenBell = (qNum == GameConfig.QUESTIONS_PER_GAME);
+
+        if (isGoldenBell) {
+            int baseDiff = GameConfig.MIN_CORRECT_SCORE;
+            try {
+                baseDiff = Integer.parseInt(currentBaseDifficulty.strip());
+            } catch (NumberFormatException ignored) {
+            }
+            int doubleScore = baseDiff * GameConfig.GOLDEN_BELL_MULTIPLIER;
+            infoLabel.setForeground(GOLDEN_BELL_COLOR);
+            infoLabel.setText("🔔 [골든벨 문제!] 문제 " + currentQuestionNumber + " · " + currentQuestionType + " · " + doubleScore + "점 (2배)");
+        } else {
+            infoLabel.setForeground(INFO_TEXT_COLOR);
+            infoLabel.setText("문제 " + currentQuestionNumber + " · " + currentQuestionType + " · 난이도 " + currentBaseDifficulty + "점");
+        }
         questionArea.setText(prompt);
         hintLabel.setText(" ");
         revealLabel.setText(" ");
@@ -178,10 +204,17 @@ class QuestionPanel extends CardPanel {
         String reducedScore = values[2];
 
         hintLabel.setText("[" + stage + "차 힌트] " + hintText);
-        infoLabel.setText(
-                "문제 " + currentQuestionNumber + " · " + currentQuestionType
-                        + " · 현재 " + reducedScore + "점 (기본 " + currentBaseDifficulty + "점)"
-        );
+        if (isGoldenBell) {
+            infoLabel.setText(
+                    "🔔 [골든벨 문제!] 문제 " + currentQuestionNumber + " · " + currentQuestionType
+                            + " · 현재 " + reducedScore + "점 (2배 적용)"
+            );
+        } else {
+            infoLabel.setText(
+                    "문제 " + currentQuestionNumber + " · " + currentQuestionType
+                            + " · 현재 " + reducedScore + "점 (기본 " + currentBaseDifficulty + "점)"
+            );
+        }
     }
 
     /**
@@ -227,6 +260,8 @@ class QuestionPanel extends CardPanel {
             return;
         }
         countdownTimer.stop();
+        this.isGoldenBell = false;
+        infoLabel.setForeground(INFO_TEXT_COLOR);
         infoLabel.setText("게임 시작 준비");
         questionArea.setText("게임 시작까지 " + message.body() + "...");
         hintLabel.setText(" ");
