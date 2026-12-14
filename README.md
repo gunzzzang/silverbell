@@ -76,3 +76,12 @@ SCORE|이건;999         가짜 점수 (서버가 무시해야 함)
 ```
 
 Windows에서는 `./gradlew` 대신 `gradlew.bat`을 씁니다.
+
+## 글꼴 출처
+
+`src/main/resources/fonts/`의 글꼴은 모두 [Google Fonts](https://fonts.google.com/)의 무료 글꼴이고 [SIL Open Font License 1.1](https://openfontlicense.org/)을 따릅니다. 라이선스 전문은 같은 폴더의 `OFL-*.txt`에 있습니다(#26).
+
+| 파일 | 어디에 | 원본 |
+| --- | --- | --- |
+| `Jua-Regular.ttf` | 제목·버튼·안내 | [Jua](https://fonts.google.com/specimen/Jua) (The Jua Project Authors) |
+| `Gaegu-Bold.ttf` | 칠판 손글씨 | [Gaegu](https://fonts.google.com/specimen/Gaegu) (The Gaegu Project Authors) |
