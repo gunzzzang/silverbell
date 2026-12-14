@@ -13,6 +13,7 @@ import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
 import silverbell.client.net.MessageRouter;
+import silverbell.common.GameConfig;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -32,6 +33,7 @@ class QuestionPanel extends JPanel {
     private static final Color PAUSED_BAR_COLOR = Color.GRAY;
     private static final Color HINT_TEXT_COLOR = new Color(26, 115, 232);
     private static final Color REVEAL_TEXT_COLOR = new Color(27, 138, 62);
+    private static final Color GOLDEN_BELL_COLOR = new Color(217, 119, 6); // 골드/앰버 강조색
 
     private final JLabel infoLabel = new JLabel("대기 중...", SwingConstants.LEFT);
     private final JTextArea questionArea = new JTextArea("문제");
@@ -48,6 +50,8 @@ class QuestionPanel extends JPanel {
     private String currentQuestionNumber = "";
     private String currentQuestionType = "";
     private String currentBaseDifficulty = "";
+
+    private boolean isGoldenBell = false;
 
     QuestionPanel() {
         super(new BorderLayout(8, 4));
@@ -135,7 +139,26 @@ class QuestionPanel extends JPanel {
         int limitMs = Integer.parseInt(values[3]);
         String prompt = values[8];
 
-        infoLabel.setText("문제 " + currentQuestionNumber + " · " + currentQuestionType + " · 난이도 " + currentBaseDifficulty + "점");
+        int qNum = 0;
+        try {
+            qNum = Integer.parseInt(currentQuestionNumber.strip());
+        } catch (NumberFormatException ignored) {
+        }
+        this.isGoldenBell = (qNum == GameConfig.QUESTIONS_PER_GAME);
+
+        if (isGoldenBell) {
+            int baseDiff = GameConfig.MIN_CORRECT_SCORE;
+            try {
+                baseDiff = Integer.parseInt(currentBaseDifficulty.strip());
+            } catch (NumberFormatException ignored) {
+            }
+            int doubleScore = baseDiff * GameConfig.GOLDEN_BELL_MULTIPLIER;
+            infoLabel.setForeground(GOLDEN_BELL_COLOR);
+            infoLabel.setText("🔔 [골든벨 문제!] 문제 " + currentQuestionNumber + " · " + currentQuestionType + " · " + doubleScore + "점 (2배)");
+        } else {
+            infoLabel.setForeground(Color.BLACK);
+            infoLabel.setText("문제 " + currentQuestionNumber + " · " + currentQuestionType + " · 난이도 " + currentBaseDifficulty + "점");
+        }
         questionArea.setText(prompt);
         hintLabel.setText(" ");
         revealLabel.setText(" ");
@@ -165,10 +188,17 @@ class QuestionPanel extends JPanel {
         String reducedScore = values[2];
 
         hintLabel.setText("[" + stage + "차 힌트] " + hintText);
-        infoLabel.setText(
-                "문제 " + currentQuestionNumber + " · " + currentQuestionType
-                        + " · 현재 " + reducedScore + "점 (기본 " + currentBaseDifficulty + "점)"
-        );
+        if (isGoldenBell) {
+            infoLabel.setText(
+                    "🔔 [골든벨 문제!] 문제 " + currentQuestionNumber + " · " + currentQuestionType
+                            + " · 현재 " + reducedScore + "점 (2배 적용)"
+            );
+        } else {
+            infoLabel.setText(
+                    "문제 " + currentQuestionNumber + " · " + currentQuestionType
+                            + " · 현재 " + reducedScore + "점 (기본 " + currentBaseDifficulty + "점)"
+            );
+        }
     }
 
     /**
@@ -214,6 +244,8 @@ class QuestionPanel extends JPanel {
             return;
         }
         countdownTimer.stop();
+        this.isGoldenBell = false;
+        infoLabel.setForeground(Color.BLACK);
         infoLabel.setText("게임 시작 준비");
         questionArea.setText("게임 시작까지 " + message.body() + "...");
         hintLabel.setText(" ");
