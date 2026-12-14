@@ -53,7 +53,7 @@ final class LobbyPanel extends JPanel {
     private void initLayout() {
         // 좌측: 참가자 목록 + 준비/시작 버튼
         JList<String> userList = new JList<>(userListModel);
-        userList.setFont(UiTheme.body(Font.BOLD, 16)); // 닉네임은 사람이 정한 글이라 맑은 고딕 (UiTheme 참고)
+        userList.setFont(UiTheme.body(Font.BOLD, 16)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         userList.setBackground(UiTheme.PAPER);
         userList.setFixedCellHeight(40);
         userList.setFocusable(false);

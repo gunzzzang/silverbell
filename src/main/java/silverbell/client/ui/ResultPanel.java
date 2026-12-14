@@ -54,7 +54,7 @@ public class ResultPanel extends JPanel {
 
         JTable table = new JTable(tableModel);
         table.setRowHeight(44);
-        table.setFont(UiTheme.body(Font.BOLD, 18)); // 닉네임은 사람이 정한 글이라 맑은 고딕 (UiTheme 참고)
+        table.setFont(UiTheme.body(Font.BOLD, 18)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         table.setForeground(UiTheme.INK);
         table.setBackground(UiTheme.PAPER);
         table.setShowVerticalLines(false);

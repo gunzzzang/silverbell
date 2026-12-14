@@ -40,7 +40,7 @@ class ScorePanel extends CardPanel {
         titleLabel.setForeground(UiTheme.INK);
         add(titleLabel, BorderLayout.NORTH);
 
-        scoreList.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 맑은 고딕 (UiTheme 참고)
+        scoreList.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         scoreList.setBackground(UiTheme.PAPER);
         scoreList.setFixedCellHeight(26);
         scoreList.setFocusable(false);

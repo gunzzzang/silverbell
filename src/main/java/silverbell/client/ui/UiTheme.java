@@ -13,9 +13,9 @@ import javax.swing.JTextField;
  * 모든 화면이 같이 쓰는 색·글꼴 (#26). 「교실 칠판」 테마: 크림색 바탕에 종이 카드, 나무 틀 칠판, 노란 강조.
  * 색이나 글꼴을 바꿀 때는 이 파일만 고친다. 게임 화면 영역({@code ui.game})에서 쓰는 값만 {@code public}이다.
  *
- * <p>글꼴은 제목·숫자에 Jua, 칠판 손글씨에 Gaegu, 본문에 맑은 고딕을 쓴다.
+ * <p>글꼴은 제목·숫자에 Jua, 칠판 손글씨에 Gaegu, 본문에 Swing 기본 글꼴(Dialog, 한글은 맑은 고딕)을 쓴다.
  * Jua·Gaegu는 {@code src/main/resources/fonts/}의 파일을 읽는다(SIL OFL, 출처는 README).
- * 파일을 못 읽으면 맑은 고딕 굵게로 대신하고 게임은 그대로 진행된다.
+ * 파일을 못 읽으면 본문 글꼴 굵게로 대신하고 게임은 그대로 진행된다.
  *
  * <p><b>Jua·Gaegu는 우리가 정해 쓴 글(제목·버튼·안내)에만 쓴다.</b> 두 글꼴에는 {@code ·}·{@code ○} 같은 기호가 없어서
  * 네모로 나온다(Gaegu는 {@code ★}도 없음). 문제·힌트·닉네임·채팅처럼 서버나 사람이 보내는 글은 {@link #body}로 쓴다.
@@ -60,7 +60,11 @@ public final class UiTheme {
     static final int RADIUS = 8;
 
     // ── 글꼴 ─────────────────────────────────
-    private static final String BODY_FONT = "맑은 고딕";
+    /**
+     * 본문 글꼴. 「맑은 고딕」을 이름으로 직접 쓰면 그 글꼴에 없는 글자(🔔 같은 기호)가 네모로 나와서,
+     * Swing 기본 글꼴과 같은 논리 글꼴 Dialog를 쓴다. Dialog는 글자마다 그릴 수 있는 글꼴을 골라 쓴다(한국어 Windows에서 한글은 맑은 고딕).
+     */
+    private static final String BODY_FONT = Font.DIALOG;
     private static final Font JUA = loadFont("/fonts/Jua-Regular.ttf");
     private static final Font GAEGU = loadFont("/fonts/Gaegu-Bold.ttf");
 
@@ -77,7 +81,7 @@ public final class UiTheme {
         return GAEGU.deriveFont(size);
     }
 
-    /** 본문 글꼴 (맑은 고딕). {@code style}은 {@code Font.PLAIN}·{@code Font.BOLD} */
+    /** 본문 글꼴 (Dialog). {@code style}은 {@code Font.PLAIN}·{@code Font.BOLD} */
     public static Font body(int style, int size) {
         return new Font(BODY_FONT, style, size);
     }
@@ -100,7 +104,7 @@ public final class UiTheme {
     private static Font loadFont(String path) {
         try (InputStream in = UiTheme.class.getResourceAsStream(path)) { // jar·IDE 어디서 실행해도 같은 경로로 읽는다
             if (in == null) {
-                System.out.println("[글꼴] 파일 없음 " + path + ", 맑은 고딕으로 대신함");
+                System.out.println("[글꼴] 파일 없음 " + path + ", 본문 글꼴로 대신함");
                 return body(Font.BOLD, 12);
             }
             return Font.createFont(Font.TRUETYPE_FONT, in);
