@@ -12,6 +12,7 @@ import javax.swing.SwingUtilities;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.UiTheme;
 
 /**
  * 게임 화면(UI 명세서 S4~S9). 영역 패널을 만들어 <b>배치만</b> 하고, 내용은 각 영역 클래스가 맡는다.
@@ -43,7 +44,8 @@ import silverbell.client.net.MessageSender;
  */
 public final class GameScreen extends JPanel {
 
-    private static final int QUESTION_HEIGHT = 150;
+    /** 칠판 틀·여백(#26)까지 들어갈 높이 */
+    private static final int QUESTION_HEIGHT = 180;
     /** 보기 버튼 2×2(높이 48, UI 명세서 5절) + 안내 한 줄이 들어갈 높이 */
     private static final int ANSWER_HEIGHT = 150;
     private static final int SIDE_WIDTH = 240;
@@ -68,6 +70,7 @@ public final class GameScreen extends JPanel {
     public GameScreen(MessageRouter router, MessageSender sender) {
         super(new BorderLayout(INNER_GAP, INNER_GAP));
         setBorder(BorderFactory.createEmptyBorder(OUTER_GAP, OUTER_GAP, OUTER_GAP, OUTER_GAP));
+        setBackground(UiTheme.BACKGROUND); // 영역 카드 사이로 보이는 바탕 (#26)
 
         bellPanel = new BellPanel(sender);
         chatPanel = new ChatPanel(sender, this); // 입력칸을 닫을 때 이 화면에 키 입력을 돌려준다
@@ -78,11 +81,13 @@ public final class GameScreen extends JPanel {
         chatPanel.setPreferredSize(new Dimension(0, CHAT_HEIGHT));
 
         JPanel center = new JPanel(new BorderLayout(INNER_GAP, INNER_GAP)); // 가운데: 벨 위, 답 입력 아래
+        center.setOpaque(false);
         center.add(bellPanel, BorderLayout.CENTER);
         center.add(answerPanel, BorderLayout.SOUTH);
 
         JPanel side = new JPanel(new GridLayout(2, 1, INNER_GAP, INNER_GAP)); // 오른쪽: 벨 순서 위, 점수판 아래 반반
         side.setPreferredSize(new Dimension(SIDE_WIDTH, 0));
+        side.setOpaque(false);
         side.add(queuePanel);
         side.add(scorePanel);
 

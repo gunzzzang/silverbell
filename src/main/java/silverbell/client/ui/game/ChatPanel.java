@@ -1,11 +1,12 @@
 package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
-import javax.swing.JPanel;
+import javax.swing.JLabel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -13,7 +14,9 @@ import javax.swing.SwingUtilities;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.CardPanel;
 import silverbell.client.ui.ChatCommand;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -29,9 +32,9 @@ import silverbell.common.MessageType;
  * 단, 입력칸 열기·닫기({@link #openInput()})는 #14(라인 B) 범위라 그 부분만 라인 A와 맞춰 고친다.
  *
  * <p>채팅창은 대기실({@code LobbyPanel})과 같은 모양이다: 채팅은 「닉네임: 내용」, 시스템 메시지는 「[시스템] 내용」(#54).
- * 꾸미기는 M4(#26).
+ * 모양(#26): 종이 카드({@link CardPanel}).
  */
-class ChatPanel extends JPanel {
+class ChatPanel extends CardPanel {
 
     /** 채팅창. 수업 채팅 예제처럼 {@code JScrollPane} + {@code JTextArea}(편집 불가) (#54) */
     private final JTextArea textArea = new JTextArea();
@@ -43,17 +46,27 @@ class ChatPanel extends JPanel {
     private final GameScreen screen;
 
     ChatPanel(MessageSender sender, GameScreen screen) {
-        super(new BorderLayout());
+        super(new BorderLayout(0, 6), UiTheme.PAPER);
         this.sender = sender;
         this.screen = screen;
-        setBorder(BorderFactory.createTitledBorder("채팅 (라인 A) · Enter로 입력칸 열기"));
+
+        JLabel titleLabel = new JLabel("채팅  (Enter로 입력칸 열기)"); // Jua에는 · 가 없어서 괄호로
+        titleLabel.setFont(UiTheme.title(16f));
+        titleLabel.setForeground(UiTheme.INK);
+        add(titleLabel, BorderLayout.NORTH);
 
         textArea.setEditable(false);
         textArea.setLineWrap(true);
         textArea.setWrapStyleWord(true);
         textArea.setFocusable(false); // 채팅창을 클릭해도 포커스를 가져가지 않게 (스페이스바가 계속 벨이 되도록)
-        add(new JScrollPane(textArea), BorderLayout.CENTER);
+        textArea.setFont(UiTheme.body(Font.PLAIN, 14));
+        textArea.setBackground(UiTheme.PAPER);
+        textArea.setForeground(UiTheme.INK);
+        JScrollPane scroll = new JScrollPane(textArea);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        add(scroll, BorderLayout.CENTER);
 
+        UiTheme.styleField(txtChat, 14);
         txtChat.setVisible(false); // 평소에는 닫혀 있다 (PRD B1)
         txtChat.addActionListener(new SendAction()); // 입력칸 Enter = 보내고 닫기
         add(txtChat, BorderLayout.SOUTH);
