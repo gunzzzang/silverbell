@@ -1,8 +1,11 @@
 package silverbell.client.ui.game;
 
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +33,9 @@ import silverbell.common.MessageType;
  */
 class ScorePanel extends CardPanel {
 
+    /** 한 줄 높이. 4명이 스크롤 없이 다 보이는 높이 (창 960×760, 벨 순서 카드 아래) */
+    private static final int ROW_HEIGHT = 36;
+
     /** 한 줄 = {순위, 닉네임, 점수}. 그리는 건 {@link ScoreRowRenderer}가 나눠서 한다 */
     private final DefaultListModel<String[]> scoreListModel = new DefaultListModel<>();
     private final JList<String[]> scoreList = new JList<>(scoreListModel);
@@ -38,12 +44,12 @@ class ScorePanel extends CardPanel {
         super(new BorderLayout(0, 6), UiTheme.PAPER);
 
         JLabel titleLabel = new JLabel("점수판");
-        titleLabel.setFont(UiTheme.title(17f));
+        titleLabel.setFont(UiTheme.title(18f));
         titleLabel.setForeground(UiTheme.INK);
         add(titleLabel, BorderLayout.NORTH);
 
         scoreList.setBackground(UiTheme.PAPER);
-        scoreList.setFixedCellHeight(26);
+        scoreList.setFixedCellHeight(ROW_HEIGHT);
         scoreList.setFocusable(false);
         scoreList.setCellRenderer(new ScoreRowRenderer());
 
@@ -102,13 +108,19 @@ class ScorePanel extends CardPanel {
         private final JLabel lblRank = new JLabel();
         private final JLabel lblName = new JLabel();
         private final JLabel lblScore = new JLabel();
+        /** 1위 줄 아래 점선: 두께 2, 6칸 그리고 4칸 띄움 */
+        private static final BasicStroke DASHED = new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                10f, new float[]{6f, 4f}, 0f);
+        private boolean first;
 
         ScoreRowRenderer() {
             super(new BorderLayout(8, 0));
             setBackground(UiTheme.PAPER);
-            lblRank.setFont(UiTheme.title(17f));
-            lblName.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
-            lblScore.setFont(UiTheme.title(17f));
+            setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0)); // 점선 자리
+            lblRank.setFont(UiTheme.title(20f));
+            lblName.setFont(UiTheme.body(Font.BOLD, 17)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
+            lblScore.setFont(UiTheme.title(21f));
+            lblName.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0)); // Jua 숫자와 글자 밑선을 맞추려고 살짝 올림
             lblScore.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
             add(lblRank, BorderLayout.WEST);
             add(lblName, BorderLayout.CENTER);
@@ -121,17 +133,28 @@ class ScorePanel extends CardPanel {
             boolean first = index == 0;
             boolean negative = row[2].startsWith("-");
             lblRank.setText(row[0]);
-            lblRank.setForeground(first ? UiTheme.INK : UiTheme.SUB_TEXT);
+            lblRank.setForeground(UiTheme.INK);
+            this.first = first;
             lblName.setText(row[1]);
             lblName.setForeground(UiTheme.INK);
             lblScore.setText(row[2] + "점");
             lblScore.setForeground(negative ? UiTheme.RED : UiTheme.INK);
             lblScore.setOpaque(first); // 1위만 노란 칸
             lblScore.setBackground(UiTheme.YELLOW);
-            setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 0, first ? 1 : 0, 0, UiTheme.FIELD_LINE), // 1위 아래 구분선
-                    BorderFactory.createEmptyBorder(0, 4, 0, 4)));
             return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (!first) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(UiTheme.DASH);
+            g2.setStroke(DASHED); // 1위 아래 점선 (#26 시안)
+            g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
+            g2.dispose();
         }
     }
 }

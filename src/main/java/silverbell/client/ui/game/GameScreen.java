@@ -2,7 +2,6 @@ package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.GridLayout;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 
@@ -49,6 +48,8 @@ public final class GameScreen extends JPanel {
     /** 보기 버튼 2×2(높이 48, UI 명세서 5절) + 안내 한 줄이 들어갈 높이 */
     private static final int ANSWER_HEIGHT = 150;
     private static final int SIDE_WIDTH = 240;
+    /** 벨 순서 카드 높이. 시안처럼 점수판보다 작게, 세 줄까지 보이고 넘치면 스크롤 */
+    private static final int QUEUE_HEIGHT = 132;
     private static final int CHAT_HEIGHT = 150;
     /** UI 명세서 5절: 패널 바깥 여백 16, 요소 사이 8 */
     private static final int OUTER_GAP = 16;
@@ -86,11 +87,12 @@ public final class GameScreen extends JPanel {
         center.add(bellPanel, BorderLayout.CENTER);
         center.add(answerPanel, BorderLayout.SOUTH);
 
-        JPanel side = new JPanel(new GridLayout(2, 1, INNER_GAP, INNER_GAP)); // 오른쪽: 벨 순서 위, 점수판 아래 반반
+        JPanel side = new JPanel(new BorderLayout(INNER_GAP, INNER_GAP)); // 오른쪽: 벨 순서 위(작게), 점수판 아래 (#26 시안)
         side.setPreferredSize(new Dimension(SIDE_WIDTH, 0));
         side.setOpaque(false);
-        side.add(queuePanel);
-        side.add(scorePanel);
+        queuePanel.setPreferredSize(new Dimension(0, QUEUE_HEIGHT));
+        side.add(queuePanel, BorderLayout.NORTH);
+        side.add(scorePanel, BorderLayout.CENTER);
 
         JPanel top = new JPanel(new BorderLayout(0, INNER_GAP)); // 위: 「실버벨 · n번째 문제」 줄 + 문제 칠판 (#26)
         top.setOpaque(false);

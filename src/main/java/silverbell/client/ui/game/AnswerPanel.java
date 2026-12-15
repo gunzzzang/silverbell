@@ -3,6 +3,7 @@ package silverbell.client.ui.game;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -20,6 +21,7 @@ import javax.swing.Timer;
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
 import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.HintTextField;
 import silverbell.client.ui.ThemeButton;
 import silverbell.client.ui.UiTheme;
 import silverbell.common.AnswerResult;
@@ -48,6 +50,8 @@ class AnswerPanel extends CardPanel {
     private static final Color CORRECT_COLOR = UiTheme.GREEN_LIGHT;
     private static final Color WRONG_COLOR = UiTheme.RED_LIGHT;
     private static final int TURN_FONT_SIZE = 16;
+    /** 단답형 입력칸 높이 (#26 시안) */
+    private static final int ANSWER_FIELD_HEIGHT = 44;
     /** 답변 시간 카운트다운을 다시 그리는 간격(ms). 초 단위로 보여주지만 넘어가는 순간이 늦지 않게 자주 확인한다 */
     private static final int COUNTDOWN_TICK_MS = 200;
     /** {@code QUESTION}의 유형 값. 서버 {@code AnswerCheckerSelector}와 같은 이름 */
@@ -60,7 +64,7 @@ class AnswerPanel extends CardPanel {
     private final CardLayout inputCards = new CardLayout();
     private final JPanel inputPanel = new JPanel(inputCards);
     private final JButton[] btnChoices = new JButton[4];
-    private final JTextField txtAnswer = new JTextField();
+    private final JTextField txtAnswer = new HintTextField("내 차례가 되면 답을 쓰고 Enter"); // 빈 칸이면 안내 글 (#26 시안)
     private final MessageSender sender;
     /** 차례가 끝나면 키 입력을 돌려줄 게임 화면 ({@link ChatPanel}처럼 생성자로 받는다) */
     private final GameScreen screen;
@@ -87,7 +91,7 @@ class AnswerPanel extends CardPanel {
         lblTurn.setFont(UiTheme.body(Font.BOLD, TURN_FONT_SIZE)); // 닉네임이 들어가서 본문 글꼴 (UiTheme 참고)
         lblTurn.setForeground(UiTheme.INK);
         JLabel lblTitle = new JLabel("답 입력");
-        lblTitle.setFont(UiTheme.title(17f));
+        lblTitle.setFont(UiTheme.title(18f));
         lblTitle.setForeground(UiTheme.INK);
         JPanel header = new JPanel(new BorderLayout(12, 0)); // 왼쪽 「답 입력」, 가운데 차례·판정 안내 (#26 시안)
         header.setOpaque(false);
@@ -106,13 +110,10 @@ class AnswerPanel extends CardPanel {
         }
         txtAnswer.addActionListener(new SubmitAction()); // 입력칸 Enter = 답 보내기
         UiTheme.styleField(txtAnswer, 17);
-        JLabel lblShortGuide = new JLabel("내 차례가 되면 답을 쓰고 Enter", SwingConstants.CENTER);
-        lblShortGuide.setFont(UiTheme.body(Font.PLAIN, 13));
-        lblShortGuide.setForeground(UiTheme.SUB_TEXT);
-        JPanel shortPanel = new JPanel(new BorderLayout(4, 4)); // 입력칸이 세로로 늘어나지 않게 위에 한 줄로
+        txtAnswer.setPreferredSize(new Dimension(0, ANSWER_FIELD_HEIGHT));
+        JPanel shortPanel = new JPanel(new BorderLayout()); // 입력칸이 세로로 늘어나지 않게 위에 한 줄로
         shortPanel.setOpaque(false);
         shortPanel.add(txtAnswer, BorderLayout.NORTH);
-        shortPanel.add(lblShortGuide, BorderLayout.CENTER);
 
         inputPanel.setOpaque(false);
         inputPanel.add(choicePanel, CARD_CHOICE);

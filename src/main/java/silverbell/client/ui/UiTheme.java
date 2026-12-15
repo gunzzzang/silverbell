@@ -50,6 +50,10 @@ public final class UiTheme {
     /** 입력칸 바탕·테두리 */
     static final Color FIELD = new Color(0xF6F1E6);
     public static final Color FIELD_LINE = new Color(0xB9AE98);
+    /** 입력칸 안의 안내 글 (빈 칸일 때) */
+    public static final Color HINT = new Color(0x8A7D66);
+    /** 점수판 1위 아래 점선 */
+    public static final Color DASH = new Color(0xCFC4AE);
     /** 꺼진 버튼 바탕 */
     public static final Color DISABLED = new Color(0xDDD5C4);
 

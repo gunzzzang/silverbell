@@ -34,7 +34,7 @@ class QueuePanel extends CardPanel {
         super(new BorderLayout(0, 6), UiTheme.PAPER);
 
         JLabel titleLabel = new JLabel("벨 순서");
-        titleLabel.setFont(UiTheme.title(17f));
+        titleLabel.setFont(UiTheme.title(18f));
         titleLabel.setForeground(UiTheme.INK);
         add(titleLabel, BorderLayout.NORTH);
 

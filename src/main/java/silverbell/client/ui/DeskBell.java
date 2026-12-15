@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
 
 import javax.swing.JPanel;
 
@@ -65,17 +66,25 @@ public class DeskBell extends JPanel {
         g2.drawRoundRect(62, 8, 26, 12, 6, 6);
         g2.drawRect(72, 18, 6, 12);
 
-        // 반구 모양 종 (타원의 위쪽 절반)
+        // 둥근 종 (#26 시안 그림과 같은 곡선: 양쪽 아래에서 올라가 위 가운데서 만난다)
+        Path2D.Double dome = new Path2D.Double();
+        dome.moveTo(22, 96);
+        dome.curveTo(22, 52, 46, 30, 75, 30);
+        dome.curveTo(104, 30, 128, 52, 128, 96);
+        dome.closePath();
         g2.setColor(lit ? SILVER : OFF_BODY);
-        g2.fillArc(22, 30, 106, 132, 0, 180);
+        g2.fill(dome);
         g2.setColor(UiTheme.INK);
-        g2.drawArc(22, 30, 106, 132, 0, 180);
+        g2.draw(dome);
 
         // 빛 반사 (켜진 벨만)
         if (lit) {
+            Path2D.Double shine = new Path2D.Double();
+            shine.moveTo(42, 84);
+            shine.curveTo(42, 58, 56, 44, 72, 40);
             g2.setColor(SHINE);
             g2.setStroke(new BasicStroke(7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.drawArc(40, 44, 70, 104, 110, 55);
+            g2.draw(shine);
             g2.setStroke(new BasicStroke(2.5f));
         }
 

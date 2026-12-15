@@ -3,7 +3,7 @@ package silverbell.client.ui.game;
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -33,7 +33,7 @@ import silverbell.common.MessageType;
 class BellPanel extends CardPanel {
 
     /** 탁상벨 그림 너비(px). 벨 영역 높이에 맞춘 크기 */
-    private static final int BELL_WIDTH = 130;
+    private static final int BELL_WIDTH = 140;
 
     private final JButton btnBell = new DeskBellButton(BELL_WIDTH);
     private final JLabel lblInfo = new JLabel(" ", SwingConstants.CENTER);
@@ -41,7 +41,7 @@ class BellPanel extends CardPanel {
     private String myNickname = "";
 
     BellPanel(MessageSender sender) {
-        super(new BorderLayout(24, 0), UiTheme.PAPER);
+        super(new BorderLayout(26, 0), UiTheme.PAPER); // 벨 그림과 글 사이 26 (#26 시안)
         this.sender = sender;
 
         btnBell.setFocusable(false); // 버튼이 포커스를 가지면 스페이스바가 벨 대신 이 버튼을 누른다 (GameScreen 참고)
@@ -51,14 +51,14 @@ class BellPanel extends CardPanel {
         JLabel lblTitle = new JLabel("벨!");
         lblTitle.setFont(UiTheme.title(44f));
         lblTitle.setForeground(UiTheme.INK);
-        lblInfo.setFont(UiTheme.title(18f)); // 안내는 우리가 정한 글만 나와서 Jua (UiTheme 참고)
+        lblInfo.setFont(UiTheme.body(Font.PLAIN, 16)); // 시안처럼 큰 「벨!」 아래 작은 본문 글씨
         lblInfo.setForeground(UiTheme.SUB_TEXT);
         lblInfo.setHorizontalAlignment(SwingConstants.LEFT);
 
-        JPanel textColumn = new JPanel(new GridLayout(2, 1, 0, 2)); // 위 「벨!」, 아래 안내 (시안)
+        JPanel textColumn = new JPanel(new BorderLayout(0, 4)); // 위 「벨!」, 아래 안내 (시안)
         textColumn.setOpaque(false);
-        textColumn.add(lblTitle);
-        textColumn.add(lblInfo);
+        textColumn.add(lblTitle, BorderLayout.NORTH);
+        textColumn.add(lblInfo, BorderLayout.CENTER);
         JPanel textBox = new JPanel(new GridBagLayout()); // 두 줄 묶음을 세로 가운데, 가로는 왼쪽에 붙인다
         textBox.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
