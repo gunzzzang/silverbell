@@ -10,12 +10,12 @@ import java.awt.RenderingHints;
 import javax.swing.JPanel;
 
 /**
- * 은색 탁상 호출벨 그림 (#26). 「실버벨」 이름에 맞춘 그림으로, 타이틀 화면에 쓰고 벨 영역(#27)에서도 같이 쓴다.
+ * 은색 탁상 호출벨 그림 (#26). 「실버벨」 이름에 맞춘 타이틀 화면 로고 그림.
  * 이미지 파일 없이 {@code paintComponent}에서 도형으로 그린다(수업 {@code ShootingGame} 방식).
  *
  * <p>150×124 크기를 기준으로 좌표를 적고, 실제 크기에 맞춰 늘리거나 줄여서 그린다.
  */
-public class DeskBell extends JPanel {
+class DeskBell extends JPanel {
 
     private static final int BASE_WIDTH = 150;
     private static final int BASE_HEIGHT = 124;
@@ -25,7 +25,7 @@ public class DeskBell extends JPanel {
     private static final Color STAND = new Color(0x3A3A3A);
 
     /** 화면에 그릴 너비. 높이는 비율에 맞춰 정한다 */
-    public DeskBell(int width) {
+    DeskBell(int width) {
         setOpaque(false);
         setPreferredSize(new Dimension(width, width * BASE_HEIGHT / BASE_WIDTH));
     }
