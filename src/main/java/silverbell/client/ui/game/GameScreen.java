@@ -54,6 +54,7 @@ public final class GameScreen extends JPanel {
     private static final int OUTER_GAP = 16;
     private static final int INNER_GAP = 8;
 
+    private final GameTopBar topBar = new GameTopBar();
     private final QuestionPanel questionPanel = new QuestionPanel();
     private final BellPanel bellPanel;
     private final AnswerPanel answerPanel;
@@ -91,12 +92,17 @@ public final class GameScreen extends JPanel {
         side.add(queuePanel);
         side.add(scorePanel);
 
-        add(questionPanel, BorderLayout.NORTH);
+        JPanel top = new JPanel(new BorderLayout(0, INNER_GAP)); // 위: 「실버벨 · n번째 문제」 줄 + 문제 칠판 (#26)
+        top.setOpaque(false);
+        top.add(topBar, BorderLayout.NORTH);
+        top.add(questionPanel, BorderLayout.CENTER);
+        add(top, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
         add(side, BorderLayout.EAST);
         add(chatPanel, BorderLayout.SOUTH);
 
         // 영역마다 자기 메시지 등록. 이후 이슈는 각 영역 클래스의 register 안만 고친다
+        topBar.register(router);
         questionPanel.register(router);
         bellPanel.register(router);
         answerPanel.register(router);

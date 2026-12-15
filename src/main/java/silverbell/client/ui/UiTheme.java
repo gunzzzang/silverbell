@@ -30,7 +30,7 @@ public final class UiTheme {
     /** 글자·테두리·그림자 */
     public static final Color INK = new Color(0x2B2B2B);
     /** 보조 글자 (안내 문구) */
-    static final Color SUB_TEXT = new Color(0x6B5D48);
+    public static final Color SUB_TEXT = new Color(0x6B5D48);
     /** 칠판 나무 틀 */
     public static final Color WOOD = new Color(0x8B5E34);
     public static final Color CHALKBOARD = new Color(0x2F4A3A);
@@ -44,16 +44,16 @@ public final class UiTheme {
     /** 준비 완료 */
     static final Color GREEN_LIGHT = new Color(0xBFE3B4);
     /** 오류·감점 */
-    static final Color RED = new Color(0xC0392B);
+    public static final Color RED = new Color(0xC0392B);
     /** 입력칸 바탕·테두리 */
     static final Color FIELD = new Color(0xF6F1E6);
-    static final Color FIELD_LINE = new Color(0xB9AE98);
+    public static final Color FIELD_LINE = new Color(0xB9AE98);
     /** 꺼진 버튼 바탕 */
     static final Color DISABLED = new Color(0xDDD5C4);
 
     // ── 모양 ─────────────────────────────────
     /** 카드·버튼 테두리 두께 */
-    static final int BORDER = 2;
+    public static final int BORDER = 2;
     /** 오른쪽 아래로 밀린 그림자 거리 */
     static final int SHADOW = 4;
     /** 모서리 둥글기 */
