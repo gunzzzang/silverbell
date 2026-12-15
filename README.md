@@ -50,6 +50,21 @@ CHAT|이건;안녕 ㅋㅋ|;ㅋ        → 닉네임 "이건", 메시지 "안녕 
 - 난이도 1(쉬움)·2(보통)·3(어려움) = 기본 점수
 - 단답형은 보기 칸을 비우고, 정답 후보는 `/`로 구분 (첫 번째가 초성 힌트에 쓰임)
 
+## 효과음 출처
+
+`src/main/resources/sounds/`의 효과음은 모두 [Mixkit](https://mixkit.co/)의 무료 효과음입니다([Mixkit License](https://mixkit.co/license/#sfxFree)). WAV로 맞추고 앞뒤 무음을 자르고 소리 크기를 맞췄습니다(#28).
+
+| 파일 | 언제 | 원본 (Mixkit) |
+| --- | --- | --- |
+| `bell.wav` | 벨 (줄이 늘 때) | Achievement bell |
+| `correct.wav` | 정답 | Correct answer reward |
+| `wrong.wav` | 오답·시간 초과 | Game show wrong answer buzz |
+| `countdown.wav` | 카운트다운 3·2·1 | Simple countdown (첫 비프만 잘라 씀) |
+| `question.wav` | 새 문제 | Positive notification |
+| `hint.wav` | 초성 힌트 | Game magic hint |
+| `reveal.wav` | 정답이 안 나온 문제의 정답 공개 | Musical reveal |
+| `result.wav` | 한 판 끝 | End of show clapping crowd (4초로 자름) |
+
 ## 실행 방법
 
 JDK 17 이상이 필요합니다.
