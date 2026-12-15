@@ -7,6 +7,7 @@ import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -50,10 +51,17 @@ class ChatPanel extends CardPanel {
         this.sender = sender;
         this.screen = screen;
 
-        JLabel titleLabel = new JLabel("채팅  (Enter로 입력칸 열기)"); // Jua에는 · 가 없어서 괄호로
+        JLabel titleLabel = new JLabel("채팅");
         titleLabel.setFont(UiTheme.title(16f));
         titleLabel.setForeground(UiTheme.INK);
-        add(titleLabel, BorderLayout.NORTH);
+        JLabel guideLabel = new JLabel("Enter로 입력칸 열기");
+        guideLabel.setFont(UiTheme.body(Font.PLAIN, 12));
+        guideLabel.setForeground(UiTheme.SUB_TEXT);
+        JPanel header = new JPanel(new BorderLayout()); // 왼쪽 제목, 오른쪽 안내 (#26 시안)
+        header.setOpaque(false);
+        header.add(titleLabel, BorderLayout.WEST);
+        header.add(guideLabel, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
 
         textArea.setEditable(false);
         textArea.setLineWrap(true);

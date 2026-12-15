@@ -44,12 +44,12 @@ public final class UiTheme {
     /** 준비 완료, 정답 */
     public static final Color GREEN_LIGHT = new Color(0xBFE3B4);
     /** 오류·감점 */
-    static final Color RED = new Color(0xC0392B);
+    public static final Color RED = new Color(0xC0392B);
     /** 오답 바탕 (#27) */
     public static final Color RED_LIGHT = new Color(0xF5C4BE);
     /** 입력칸 바탕·테두리 */
     static final Color FIELD = new Color(0xF6F1E6);
-    static final Color FIELD_LINE = new Color(0xB9AE98);
+    public static final Color FIELD_LINE = new Color(0xB9AE98);
     /** 꺼진 버튼 바탕 */
     public static final Color DISABLED = new Color(0xDDD5C4);
 

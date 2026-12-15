@@ -2,9 +2,11 @@ package silverbell.client.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -15,6 +17,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 
+import silverbell.common.GameConfig;
 import silverbell.common.Message;
 
 /**
@@ -25,13 +28,15 @@ import silverbell.common.Message;
  */
 public class ResultPanel extends JPanel {
 
+    private static final int ROW_HEIGHT = 44;
+
     private final DefaultTableModel tableModel;
     /** 칠판의 「게임 끝! 1등 ○○(n점)」 */
     private final JLabel winnerLabel = new JLabel(" ", SwingConstants.CENTER);
 
     public ResultPanel(Runnable onBackToLobby) {
         setLayout(new BorderLayout(16, 16));
-        setBorder(BorderFactory.createEmptyBorder(24, 80, 24, 80));
+        setBorder(BorderFactory.createEmptyBorder(60, 80, 24, 80));
         setBackground(UiTheme.BACKGROUND);
 
         JPanel board = new CardPanel(new BorderLayout(0, 4), UiTheme.WOOD, UiTheme.CHALKBOARD);
@@ -39,9 +44,16 @@ public class ResultPanel extends JPanel {
         titleLabel.setFont(UiTheme.title(44f));
         titleLabel.setForeground(UiTheme.CHALK);
         board.add(titleLabel, BorderLayout.CENTER);
-        winnerLabel.setFont(UiTheme.chalk(24f));
+        winnerLabel.setFont(UiTheme.body(Font.BOLD, 20)); // 1등 닉네임이 들어가서 본문 글꼴 (UiTheme 참고)
         winnerLabel.setForeground(UiTheme.CHALK_SUB);
         board.add(winnerLabel, BorderLayout.SOUTH);
+
+        StickerLabel sticker = new StickerLabel("한 판 끝!"); // 칠판 오른쪽 위 스티커 (#26 시안)
+        JPanel stickerColumn = new JPanel(new BorderLayout());
+        stickerColumn.setOpaque(false);
+        stickerColumn.add(sticker, BorderLayout.NORTH);
+        board.add(stickerColumn, BorderLayout.EAST);
+        board.add(Box.createRigidArea(sticker.getPreferredSize()), BorderLayout.WEST); // 같은 너비를 왼쪽에도 비워 제목이 가운데에 오게
         add(board, BorderLayout.NORTH);
 
         String[] columns = {"순위", "닉네임", "점수"};
@@ -53,7 +65,8 @@ public class ResultPanel extends JPanel {
         };
 
         JTable table = new JTable(tableModel);
-        table.setRowHeight(44);
+        table.setRowHeight(ROW_HEIGHT);
+        table.setPreferredScrollableViewportSize(new Dimension(0, ROW_HEIGHT * GameConfig.MAX_PLAYERS)); // 최대 인원만큼만 높이를 잡아 빈 칸이 크게 남지 않게
         table.setFont(UiTheme.body(Font.BOLD, 18)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         table.setForeground(UiTheme.INK);
         table.setBackground(UiTheme.PAPER);
@@ -67,7 +80,10 @@ public class ResultPanel extends JPanel {
                                                            boolean hasFocus, int row, int column) {
                 super.getTableCellRendererComponent(table, value, false, false, row, column);
                 boolean first = "1위".equals(table.getValueAt(row, 0));
+                boolean scoreColumn = column == 2;
                 setBackground(first ? UiTheme.YELLOW_LIGHT : UiTheme.PAPER);
+                setHorizontalAlignment(scoreColumn ? SwingConstants.RIGHT : SwingConstants.LEFT); // 점수는 오른쪽 끝 (시안)
+                setForeground(scoreColumn && String.valueOf(value).startsWith("-") ? UiTheme.RED : UiTheme.INK); // 마이너스 점수는 빨강
                 setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
                 return this;
             }
@@ -84,7 +100,10 @@ public class ResultPanel extends JPanel {
         scroll.getViewport().setBackground(UiTheme.PAPER);
         JPanel tableCard = new CardPanel(new BorderLayout(), UiTheme.PAPER);
         tableCard.add(scroll, BorderLayout.CENTER);
-        add(tableCard, BorderLayout.CENTER);
+        JPanel tableArea = new JPanel(new BorderLayout(0, 16)); // 표 카드 바로 아래 버튼, 남는 높이는 맨 아래에 비워 둔다 (#26 시안)
+        tableArea.setOpaque(false);
+        tableArea.add(tableCard, BorderLayout.NORTH);
+        add(tableArea, BorderLayout.CENTER);
 
         JButton lobbyButton = new ThemeButton("대기실로 돌아가기");
         lobbyButton.setFont(UiTheme.title(22f));
@@ -93,7 +112,7 @@ public class ResultPanel extends JPanel {
         JPanel southPanel = new JPanel();
         southPanel.setOpaque(false);
         southPanel.add(lobbyButton);
-        add(southPanel, BorderLayout.SOUTH);
+        tableArea.add(southPanel, BorderLayout.CENTER);
     }
 
     /**
