@@ -1,18 +1,17 @@
 package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
-import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.AnswerResult;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -24,29 +23,33 @@ import silverbell.common.MessageType;
  * <p><b>담당: 라인 B</b>. 이 영역은 이 클래스만 고친다. 다른 영역을 고칠 일이 생기면 그 담당과 먼저 이야기한다.
  *
  * <p>벨은 문제가 떠 있는 동안만 켜지고, 울리면 바로 꺼진다(UI 명세서 2.3 벨). 줄 순서는 서버가 정하므로
- * 화면은 서버가 보낸 {@code QUEUE}에서 내 자리만 찾아 보여준다. 최소 Swing 컴포넌트로 만들었고 꾸미기는 M4(#27).
+ * 화면은 서버가 보낸 {@code QUEUE}에서 내 자리만 찾아 보여준다.
+ * 모양(#27): 종이 카드({@link CardPanel}) 왼쪽에 빨간 원형 벨({@link RoundBellButton}), 오른쪽에 안내 글.
  */
-class BellPanel extends JPanel {
+class BellPanel extends CardPanel {
 
-    private static final float BELL_FONT_SIZE = 28f;
+    /** 벨 원 지름(px). 960×720 창에서 벨 영역 높이에 맞춘 크기 */
+    private static final int BELL_DIAMETER = 104;
 
-    private final JButton btnBell = new JButton("벨!");
+    private final JButton btnBell = new RoundBellButton("벨!", BELL_DIAMETER);
     private final JLabel lblInfo = new JLabel(" ", SwingConstants.CENTER);
     private final MessageSender sender;
     private String myNickname = "";
 
     BellPanel(MessageSender sender) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(24, 0), UiTheme.PAPER);
         this.sender = sender;
-        setBorder(BorderFactory.createTitledBorder("벨 (라인 B)"));
 
-        btnBell.setFont(btnBell.getFont().deriveFont(Font.BOLD, BELL_FONT_SIZE));
         btnBell.setFocusable(false); // 버튼이 포커스를 가지면 스페이스바가 벨 대신 이 버튼을 누른다 (GameScreen 참고)
         btnBell.setEnabled(false);   // 문제가 없을 때는 꺼 둔다
         btnBell.addActionListener(new BellAction());
 
-        add(btnBell, BorderLayout.CENTER);
-        add(lblInfo, BorderLayout.SOUTH);
+        lblInfo.setFont(UiTheme.title(26f)); // 안내는 우리가 정한 글만 나와서 Jua (UiTheme 참고)
+        lblInfo.setForeground(UiTheme.INK);
+        lblInfo.setHorizontalAlignment(SwingConstants.LEFT);
+
+        add(btnBell, BorderLayout.WEST);
+        add(lblInfo, BorderLayout.CENTER);
     }
 
     /**

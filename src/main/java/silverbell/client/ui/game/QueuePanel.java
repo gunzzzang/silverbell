@@ -1,13 +1,16 @@
 package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
+import java.awt.Font;
 
 import javax.swing.BorderFactory;
-import javax.swing.JPanel;
+import javax.swing.JLabel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 import silverbell.client.net.MessageRouter;
+import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
@@ -18,20 +21,29 @@ import silverbell.common.MessageType;
  * <p><b>담당: 라인 B</b>. 이 영역은 이 클래스만 고친다. 다른 영역을 고칠 일이 생기면 그 담당과 먼저 이야기한다.
  *
  * <p>줄 순서는 서버가 보낸 {@code QUEUE}를 그대로 보여준다. 맨 앞 사람이 지금 답변 차례다({@code MessageType.QUEUE}).
- * 최소 Swing 컴포넌트로 만들었고 꾸미기는 M4(#27).
+ * 모양(#27): 점수판과 같은 종이 카드({@link CardPanel}).
  */
-class QueuePanel extends JPanel {
+class QueuePanel extends CardPanel {
 
     private final JTextArea textArea = new JTextArea();
     private String myNickname = "";
 
     QueuePanel() {
-        super(new BorderLayout());
-        setBorder(BorderFactory.createTitledBorder("벨 순서 (라인 B)"));
+        super(new BorderLayout(0, 6), UiTheme.PAPER);
+
+        JLabel titleLabel = new JLabel("벨 순서");
+        titleLabel.setFont(UiTheme.title(17f));
+        titleLabel.setForeground(UiTheme.INK);
+        add(titleLabel, BorderLayout.NORTH);
 
         textArea.setEditable(false);
         textArea.setFocusable(false); // 키 입력은 게임 화면이 받는다 (GameScreen 참고)
-        add(new JScrollPane(textArea), BorderLayout.CENTER);
+        textArea.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
+        textArea.setBackground(UiTheme.PAPER);
+        textArea.setForeground(UiTheme.INK);
+        JScrollPane scroll = new JScrollPane(textArea);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        add(scroll, BorderLayout.CENTER);
     }
 
     /**
