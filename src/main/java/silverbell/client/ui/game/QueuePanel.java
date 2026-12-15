@@ -25,7 +25,9 @@ import silverbell.common.MessageType;
  */
 class QueuePanel extends CardPanel {
 
-    private final JTextArea textArea = new JTextArea();
+    private static final String EMPTY_TEXT = "아직 아무도 안 울렸어요";
+
+    private final JTextArea textArea = new JTextArea(EMPTY_TEXT);
     private String myNickname = "";
 
     QueuePanel() {
@@ -40,7 +42,7 @@ class QueuePanel extends CardPanel {
         textArea.setFocusable(false); // 키 입력은 게임 화면이 받는다 (GameScreen 참고)
         textArea.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         textArea.setBackground(UiTheme.PAPER);
-        textArea.setForeground(UiTheme.INK);
+        textArea.setForeground(UiTheme.SUB_TEXT); // 처음엔 빈 줄 안내
         JScrollPane scroll = new JScrollPane(textArea);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
@@ -57,8 +59,8 @@ class QueuePanel extends CardPanel {
      */
     void register(MessageRouter router) {
         router.on(MessageType.QUEUE, message -> showOrder(readOrder(message)));
-        router.on(MessageType.QUESTION, message -> textArea.setText(""));
-        router.on(MessageType.REVEAL, message -> textArea.setText(""));
+        router.on(MessageType.QUESTION, message -> showEmpty());
+        router.on(MessageType.REVEAL, message -> showEmpty());
     }
 
     /** 내 닉네임. 줄에서 내 이름 옆에 「(나)」를 붙일 때 쓴다. */
@@ -77,8 +79,19 @@ class QueuePanel extends CardPanel {
         return message.values(0); // 0 = 개수 제한 없이 전부 자르기 (목록 메시지)
     }
 
-    /** 「1. 주성 (답변 중)」「2. 이건 (나)」처럼 한 줄에 한 명씩 그린다. */
+    /** 줄이 비었을 때 「아직 아무도 안 울렸어요」를 연한 글씨로 (#26 시안) */
+    private void showEmpty() {
+        textArea.setForeground(UiTheme.SUB_TEXT);
+        textArea.setText(EMPTY_TEXT);
+    }
+
+    /** 「1. 주성 (답변 중)」「2. 이건 (나)」처럼 한 줄에 한 명씩 그린다. 줄이 비면 빈 줄 안내. */
     private void showOrder(String[] order) {
+        if (order.length == 0) {
+            showEmpty();
+            return;
+        }
+        textArea.setForeground(UiTheme.INK);
         textArea.setText("");
         for (int i = 0; i < order.length; i++) {
             String line = (i + 1) + ". " + order[i];

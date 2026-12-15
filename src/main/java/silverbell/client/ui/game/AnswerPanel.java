@@ -86,7 +86,14 @@ class AnswerPanel extends CardPanel {
 
         lblTurn.setFont(UiTheme.body(Font.BOLD, TURN_FONT_SIZE)); // 닉네임이 들어가서 본문 글꼴 (UiTheme 참고)
         lblTurn.setForeground(UiTheme.INK);
-        add(lblTurn, BorderLayout.NORTH);
+        JLabel lblTitle = new JLabel("답 입력");
+        lblTitle.setFont(UiTheme.title(17f));
+        lblTitle.setForeground(UiTheme.INK);
+        JPanel header = new JPanel(new BorderLayout(12, 0)); // 왼쪽 「답 입력」, 가운데 차례·판정 안내 (#26 시안)
+        header.setOpaque(false);
+        header.add(lblTitle, BorderLayout.WEST);
+        header.add(lblTurn, BorderLayout.CENTER);
+        add(header, BorderLayout.NORTH);
 
         JPanel choicePanel = new JPanel(new GridLayout(2, 2, 8, 8)); // 보기 2×2 (UI 명세서 5절)
         choicePanel.setOpaque(false); // 카드 바탕색(내 차례 노랑 등)이 비치게

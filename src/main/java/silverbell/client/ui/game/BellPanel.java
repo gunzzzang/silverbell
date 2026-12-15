@@ -1,11 +1,15 @@
 package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 import silverbell.client.net.MessageRouter;
@@ -24,14 +28,14 @@ import silverbell.common.MessageType;
  *
  * <p>벨은 문제가 떠 있는 동안만 켜지고, 울리면 바로 꺼진다(UI 명세서 2.3 벨). 줄 순서는 서버가 정하므로
  * 화면은 서버가 보낸 {@code QUEUE}에서 내 자리만 찾아 보여준다.
- * 모양(#27): 종이 카드({@link CardPanel}) 왼쪽에 빨간 원형 벨({@link RoundBellButton}), 오른쪽에 안내 글.
+ * 모양(#27, #26 시안): 종이 카드({@link CardPanel}) 왼쪽에 탁상벨 버튼({@link DeskBellButton}), 오른쪽에 큰 「벨!」과 안내 글.
  */
 class BellPanel extends CardPanel {
 
-    /** 벨 원 지름(px). 960×720 창에서 벨 영역 높이에 맞춘 크기 */
-    private static final int BELL_DIAMETER = 104;
+    /** 탁상벨 그림 너비(px). 벨 영역 높이에 맞춘 크기 */
+    private static final int BELL_WIDTH = 130;
 
-    private final JButton btnBell = new RoundBellButton("벨!", BELL_DIAMETER);
+    private final JButton btnBell = new DeskBellButton(BELL_WIDTH);
     private final JLabel lblInfo = new JLabel(" ", SwingConstants.CENTER);
     private final MessageSender sender;
     private String myNickname = "";
@@ -44,12 +48,26 @@ class BellPanel extends CardPanel {
         btnBell.setEnabled(false);   // 문제가 없을 때는 꺼 둔다
         btnBell.addActionListener(new BellAction());
 
-        lblInfo.setFont(UiTheme.title(26f)); // 안내는 우리가 정한 글만 나와서 Jua (UiTheme 참고)
-        lblInfo.setForeground(UiTheme.INK);
+        JLabel lblTitle = new JLabel("벨!");
+        lblTitle.setFont(UiTheme.title(44f));
+        lblTitle.setForeground(UiTheme.INK);
+        lblInfo.setFont(UiTheme.title(18f)); // 안내는 우리가 정한 글만 나와서 Jua (UiTheme 참고)
+        lblInfo.setForeground(UiTheme.SUB_TEXT);
         lblInfo.setHorizontalAlignment(SwingConstants.LEFT);
 
+        JPanel textColumn = new JPanel(new GridLayout(2, 1, 0, 2)); // 위 「벨!」, 아래 안내 (시안)
+        textColumn.setOpaque(false);
+        textColumn.add(lblTitle);
+        textColumn.add(lblInfo);
+        JPanel textBox = new JPanel(new GridBagLayout()); // 두 줄 묶음을 세로 가운데, 가로는 왼쪽에 붙인다
+        textBox.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.weightx = 1;
+        textBox.add(textColumn, gbc);
+
         add(btnBell, BorderLayout.WEST);
-        add(lblInfo, BorderLayout.CENTER);
+        add(textBox, BorderLayout.CENTER);
     }
 
     /**
