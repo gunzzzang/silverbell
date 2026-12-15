@@ -21,6 +21,7 @@ import silverbell.common.Message;
 public class ResultPanel extends JPanel {
 
     private final DefaultTableModel tableModel;
+    private final JPanel southPanel;
 
     public ResultPanel(Runnable onBackToLobby) {
         setLayout(new BorderLayout(12, 12));
@@ -42,12 +43,20 @@ public class ResultPanel extends JPanel {
         table.setRowHeight(28);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        JButton lobbyButton = new JButton("대기실로 돌아가기");
+        JButton lobbyButton = lobbyButton = new JButton("대기실로 돌아가기");
         lobbyButton.addActionListener(e -> onBackToLobby.run());
 
-        JPanel southPanel = new JPanel();
+        southPanel = new JPanel();
         southPanel.add(lobbyButton);
         add(southPanel, BorderLayout.SOUTH);
+    }
+
+    public ResultPanel(Runnable onBackToLobby, Runnable onExit) {
+        this(onBackToLobby);
+        ((JButton) southPanel.getComponent(0)).setText("한 판 더");
+        JButton exitButton = new JButton("나가기");
+        exitButton.addActionListener(e -> onExit.run());
+        southPanel.add(exitButton);
     }
 
     /**

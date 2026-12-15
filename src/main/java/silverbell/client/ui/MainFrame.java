@@ -52,7 +52,10 @@ public final class MainFrame extends JFrame {
 
         titlePanel = new TitlePanel(router, this::onConnected);
         lobbyPanel = new LobbyPanel(this::sendMessage);
-        resultPanel = new ResultPanel(() -> show(Screen.LOBBY));
+        resultPanel = new ResultPanel(
+                () -> show(Screen.LOBBY),
+                this::exitToTitle
+        );
 
         registerMessageHandlers();
 
@@ -150,5 +153,12 @@ public final class MainFrame extends JFrame {
 
     private void addScreen(Screen screen, JPanel panel) {
         root.add(panel, screen.name());
+    }
+
+    /** 결과 화면 등에서 「나가기」를 눌렀을 때 서버에 퇴장을 알리고 타이틀 화면으로 돌아간다 (#31, U3). */
+    private void exitToTitle() {
+        closeConnection();
+        titlePanel.resetInputs();
+        show(Screen.TITLE);
     }
 }
