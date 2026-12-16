@@ -161,4 +161,68 @@ class GameRoomEndTest {
                 Message.of(MessageType.USERS, "방장:HOST:NOT_READY", "주성:GUEST:NOT_READY")
         ));
     }
+    @Test
+    @DisplayName("한 판 종료 후 다시 준비해 2판을 시작하면 이전 판 점수가 0점으로 초기화된다 (#31, H7)")
+    void resetsScoresWhenStartingSecondGameAfterFinish() throws IOException {
+        // given: 1판 진행 및 득점 후 종료
+        String singleQuestion = "단답형|2|IP 주소에서 네트워크 부분과 호스트 부분을 나누는 값은?||서브넷 마스크/서브넷마스크\n";
+        GameRoom room = joinedRoom(singleQuestion, "방장", "주성");
+        room.startImmediatelyForTest();
+        room.buzz("주성");
+        room.answer("주성", "서브넷마스크");
+
+        // QUESTIONS_PER_GAME == 1이면 1번 문제가 골든벨 문제(2배)가 되어 4점이 되므로 양수 득점 여부로 확인
+        String[] afterAnswerTokens = room.getScoreBoard().toScoreTokens();
+        assertTrue(afterAnswerTokens[0].startsWith("주성:") && !afterAnswerTokens[0].equals("주성:0"));
+
+        room.finishGame();
+        assertFalse(room.canStart()); // 종료 직후에는 게스트가 NOT_READY라 시작 불가
+
+        // when: 다시 준비 후 2판 시작
+        room.toggleReady("주성");
+        assertTrue(room.canStart());
+        broadcaster.clear();
+        room.startImmediatelyForTest();
+
+        // then: 점수 초기화 확인 (동점 시 닉네임 오름차순)
+        assertEquals(List.of("방장:0", "주성:0"), List.of(room.getScoreBoard().toScoreTokens()));
+    }
+
+    @Test
+    @DisplayName("2판 시작 시 문제 덱을 처음부터 다시 섞지 않고 이어서 꺼내 중복을 줄인다 (#31, H7)")
+    void continuesDrawingFromQuestionDeckOnSecondGame() throws IOException {
+        // given: 한 판 문제 수의 2배만큼 고유 문제를 준비
+        int perGame = GameConfig.QUESTIONS_PER_GAME;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= perGame * 2; i++) {
+            sb.append("단답형|1|문제").append(i).append("||정답").append(i).append("\n");
+        }
+
+        GameRoom room = joinedRoom(sb.toString(), "방장", "주성");
+        java.util.Set<String> firstGamePrompts = new java.util.HashSet<>();
+
+        // 1판 진행
+        room.startImmediatelyForTest();
+        for (int i = 0; i < perGame; i++) {
+            firstGamePrompts.add(room.getCurrentQuestion().getPrompt());
+            room.finishRound();
+            room.startNextQuestion();
+        }
+
+        // when: 2판 시작
+        room.toggleReady("주성");
+        room.startImmediatelyForTest();
+        java.util.Set<String> secondGamePrompts = new java.util.HashSet<>();
+        for (int i = 0; i < perGame; i++) {
+            secondGamePrompts.add(room.getCurrentQuestion().getPrompt());
+            room.finishRound();
+            room.startNextQuestion();
+        }
+
+        // then: 1판과 2판의 출제 문제가 겹치지 않음
+        assertEquals(perGame, firstGamePrompts.size());
+        assertEquals(perGame, secondGamePrompts.size());
+        firstGamePrompts.retainAll(secondGamePrompts);
+        assertTrue(firstGamePrompts.isEmpty());
+    }
 }
