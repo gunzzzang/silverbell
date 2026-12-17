@@ -3,6 +3,7 @@ package silverbell.client.ui;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 
 import javax.swing.BorderFactory;
@@ -33,6 +34,9 @@ public class ResultPanel extends JPanel {
     private final DefaultTableModel tableModel;
     /** 칠판의 「게임 끝! 1등 ○○(n점)」 */
     private final JLabel winnerLabel = new JLabel(" ", SwingConstants.CENTER);
+    private final JPanel southPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 0)); // 버튼 사이 16
+    /** 「한 판 더」·「나가기」 두 버튼을 같은 크기로 (#26) */
+    private static final Dimension BUTTON_SIZE = new Dimension(180, 52);
 
     public ResultPanel(Runnable onBackToLobby) {
         setLayout(new BorderLayout(16, 16));
@@ -109,10 +113,21 @@ public class ResultPanel extends JPanel {
         lobbyButton.setFont(UiTheme.title(22f));
         lobbyButton.addActionListener(e -> onBackToLobby.run());
 
-        JPanel southPanel = new JPanel();
         southPanel.setOpaque(false);
         southPanel.add(lobbyButton);
         tableArea.add(southPanel, BorderLayout.CENTER);
+    }
+
+    public ResultPanel(Runnable onBackToLobby, Runnable onExit) {
+        this(onBackToLobby);
+        JButton againButton = (JButton) southPanel.getComponent(0);
+        againButton.setText("한 판 더");
+        againButton.setPreferredSize(BUTTON_SIZE);
+        JButton exitButton = new ThemeButton("나가기", UiTheme.PAPER); // 「한 판 더」(노랑)와 구분되게 종이색 (#26)
+        exitButton.setFont(UiTheme.title(22f));
+        exitButton.setPreferredSize(BUTTON_SIZE);
+        exitButton.addActionListener(e -> onExit.run());
+        southPanel.add(exitButton);
     }
 
     /**
