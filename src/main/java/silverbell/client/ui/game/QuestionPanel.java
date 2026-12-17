@@ -13,6 +13,9 @@ import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
 import silverbell.client.net.MessageRouter;
+import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.StickerLabel;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.GameConfig;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -24,18 +27,24 @@ import silverbell.common.MessageType;
  *
  * <p><b>담당: 라인 A</b>. 이 영역은 이 클래스만 고친다. 다른 영역을 고칠 일이 생기면 그 담당과 먼저 이야기한다.
  *
- * <p>M2(#11)에서 최소 Swing 컴포넌트로 동작을 구현했다. 꾸미기는 M4(#26).
+ * <p>M2(#11)에서 최소 Swing 컴포넌트로 동작을 구현했다.
+ * 모양(#26): 나무 틀 칠판({@link CardPanel})에 분필색 글씨. 힌트는 노란색, 정답은 흰색.
  */
-class QuestionPanel extends JPanel {
+class QuestionPanel extends CardPanel {
 
     private static final int TIMER_TICK_MS = 100;
-    private static final Color ACTIVE_BAR_COLOR = new Color(66, 133, 244);
-    private static final Color PAUSED_BAR_COLOR = Color.GRAY;
-    private static final Color HINT_TEXT_COLOR = new Color(26, 115, 232);
-    private static final Color REVEAL_TEXT_COLOR = new Color(27, 138, 62);
-    private static final Color GOLDEN_BELL_COLOR = new Color(217, 119, 6); // 골드/앰버 강조색
+    private static final Color ACTIVE_BAR_COLOR = UiTheme.CHALK;
+    private static final Color PAUSED_BAR_COLOR = new Color(0x8A9A8E);
+    private static final Color HINT_TEXT_COLOR = UiTheme.YELLOW;
+    private static final Color REVEAL_TEXT_COLOR = UiTheme.CHALK;
+    /** 「문제 n · 유형 · 점수」 줄 평소 색 */
+    private static final Color INFO_TEXT_COLOR = UiTheme.CHALK_SUB;
+    /** 골든벨 문제(#29)일 때 「문제 n」 줄 강조색 */
+    private static final Color GOLDEN_BELL_COLOR = UiTheme.YELLOW;
 
     private final JLabel infoLabel = new JLabel("대기 중...", SwingConstants.LEFT);
+    /** 골든벨 문제(#29)일 때만 칠판 오른쪽 위에 붙는 스티커 (#26 시안) */
+    private final StickerLabel goldenSticker = new StickerLabel("골든벨 문제! 점수 2배");
     private final JTextArea questionArea = new JTextArea("문제");
     private final JLabel hintLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel revealLabel = new JLabel(" ", SwingConstants.CENTER);
@@ -54,41 +63,54 @@ class QuestionPanel extends JPanel {
     private boolean isGoldenBell = false;
 
     QuestionPanel() {
-        super(new BorderLayout(8, 4));
-        setBorder(BorderFactory.createTitledBorder("문제 (라인 A)"));
+        super(new BorderLayout(8, 4), UiTheme.WOOD, UiTheme.CHALKBOARD); // 나무 틀 칠판
 
         // 상단: 「문제 n · 유형 · 난이도 점수」
-        infoLabel.setFont(infoLabel.getFont().deriveFont(Font.BOLD, 14f));
-        add(infoLabel, BorderLayout.NORTH);
+        infoLabel.setFont(UiTheme.body(Font.BOLD, 15)); // 서버가 보낸 글은 기호까지 나오는 본문 글꼴 (UiTheme 참고)
+        infoLabel.setForeground(INFO_TEXT_COLOR);
+        goldenSticker.setVisible(false);
+        JPanel infoRow = new JPanel(new BorderLayout(8, 0));
+        infoRow.setOpaque(false);
+        infoRow.add(infoLabel, BorderLayout.CENTER);
+        infoRow.add(goldenSticker, BorderLayout.EAST);
+        add(infoRow, BorderLayout.NORTH);
 
         // 중단: 문제 영역: 「문제 n · 유형 · 난이도 점수」, 문제 글, 단답형 초성 힌트 칸, 남은 시간 바
         questionArea.setEditable(false);
         questionArea.setFocusable(false);
         questionArea.setLineWrap(true);
         questionArea.setWrapStyleWord(true);
-        questionArea.setBackground(Color.WHITE);
-        questionArea.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
-                BorderFactory.createEmptyBorder(4, 6, 4, 6)
-        ));
-        questionArea.setFont(questionArea.getFont().deriveFont(16f));
+        questionArea.setOpaque(false); // 칠판 면이 비치게
+        questionArea.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        questionArea.setFont(UiTheme.body(Font.BOLD, 22));
+        questionArea.setForeground(UiTheme.CHALK);
         add(questionArea, BorderLayout.CENTER);
 
-        // 하단: 초성 힌트 라벨 + 정답 공개 라벨 + 남은 시간 바
-        hintLabel.setFont(hintLabel.getFont().deriveFont(Font.BOLD, 15f));
+        // 하단: 초성 힌트(왼쪽)·정답 공개(오른쪽) 한 줄 + 남은 시간 바
+        hintLabel.setFont(UiTheme.body(Font.BOLD, 17)); // 힌트의 ○도 나오게
         hintLabel.setForeground(HINT_TEXT_COLOR);
 
-        revealLabel.setFont(revealLabel.getFont().deriveFont(Font.BOLD, 15f));
+        revealLabel.setFont(UiTheme.body(Font.BOLD, 17));
         revealLabel.setForeground(REVEAL_TEXT_COLOR);
 
         timeBar.setForeground(ACTIVE_BAR_COLOR);
+        timeBar.setBackground(UiTheme.CHALKBOARD);
+        timeBar.setBorder(BorderFactory.createLineBorder(UiTheme.CHALK, UiTheme.BORDER)); // 시안처럼 흰 테두리 안에 흰 막대
+        timeTextLabel.setFont(UiTheme.title(18f));
+        timeTextLabel.setForeground(UiTheme.CHALK);
         JPanel timerRow = new JPanel(new BorderLayout(8, 0));
+        timerRow.setOpaque(false);
         timerRow.add(timeBar, BorderLayout.CENTER);
         timerRow.add(timeTextLabel, BorderLayout.EAST);
 
-        JPanel southPanel = new JPanel(new BorderLayout(4, 2));
-        southPanel.add(hintLabel, BorderLayout.NORTH);
-        southPanel.add(revealLabel, BorderLayout.CENTER);
+        JPanel textRow = new JPanel(new BorderLayout(8, 0)); // 힌트와 정답을 한 줄에 두어 문제 글 자리를 넓힌다
+        textRow.setOpaque(false);
+        textRow.add(hintLabel, BorderLayout.WEST);
+        textRow.add(revealLabel, BorderLayout.EAST);
+
+        JPanel southPanel = new JPanel(new BorderLayout(4, 4));
+        southPanel.setOpaque(false);
+        southPanel.add(textRow, BorderLayout.NORTH);
         southPanel.add(timerRow, BorderLayout.SOUTH);
         add(southPanel, BorderLayout.SOUTH);
 
@@ -145,6 +167,7 @@ class QuestionPanel extends JPanel {
         } catch (NumberFormatException ignored) {
         }
         this.isGoldenBell = (qNum == GameConfig.QUESTIONS_PER_GAME);
+        goldenSticker.setVisible(isGoldenBell);
 
         if (isGoldenBell) {
             int baseDiff = GameConfig.MIN_CORRECT_SCORE;
@@ -156,7 +179,7 @@ class QuestionPanel extends JPanel {
             infoLabel.setForeground(GOLDEN_BELL_COLOR);
             infoLabel.setText("🔔 [골든벨 문제!] 문제 " + currentQuestionNumber + " · " + currentQuestionType + " · " + doubleScore + "점 (2배)");
         } else {
-            infoLabel.setForeground(Color.BLACK);
+            infoLabel.setForeground(INFO_TEXT_COLOR);
             infoLabel.setText("문제 " + currentQuestionNumber + " · " + currentQuestionType + " · 난이도 " + currentBaseDifficulty + "점");
         }
         questionArea.setText(prompt);
@@ -245,7 +268,8 @@ class QuestionPanel extends JPanel {
         }
         countdownTimer.stop();
         this.isGoldenBell = false;
-        infoLabel.setForeground(Color.BLACK);
+        goldenSticker.setVisible(false);
+        infoLabel.setForeground(INFO_TEXT_COLOR);
         infoLabel.setText("게임 시작 준비");
         questionArea.setText("게임 시작까지 " + message.body() + "...");
         hintLabel.setText(" ");

@@ -181,6 +181,10 @@ CONTRIBUTING의 테스트 규칙(이름 "~하면 ~된다", `// given`·`// when`
 | JUnit 5, Gradle | `src/test`, `build.gradle` | `game` 패키지 단위 테스트, CI |
 | `ScheduledExecutorService` | `QuestionTimer`, `GameRoom`의 다음 문제 예약 | 서버 쪽 타이머(문제 20초 #11, 답변 10초 #21). 수업에는 화면용 `javax.swing.Timer`만 있었고, 라인 A가 #11에서 정함. 멈춤·재개·중단이 필요해서 `QuestionTimer` 한 클래스에 모으고, 답변 타이머(#21)는 같은 클래스를 하나 더 만들어 씀 |
 | `javax.sound.sampled` (`AudioSystem`, `Clip`) | `SoundPlayer` | 효과음(#28, H3). 수업에 소리 재생이 없었음. JDK 기본이라 외부 라이브러리 없이 WAV 재생. 소리마다 `Clip`을 새로 만들어 연달아 나도 안 끊김 |
+| `Font.createFont` | `UiTheme` | 게임 느낌을 내는 한글 글꼴(Jua·Gaegu)이 Windows에 기본으로 없어서, 파일을 `resources/fonts`에 넣고 읽음(#26). 두 글꼴에 `·`·`○` 같은 기호가 없어서 서버·사람이 보낸 글에는 쓰지 않음 |
+| `Graphics2D` (안티에일리어싱·`scale`·`BasicStroke`·`rotate`) | `CardPanel`, `ThemeButton`, `DeskBell`, `StickerLabel` | 수업 `paintComponent` 방식으로 그리되, 둥근 모서리·곡선이 계단처럼 깨지지 않게 안티에일리어싱을 켬. 벨 그림은 한 좌표로 그리고 크기만 맞추려고 `scale`, 선 두께에 `BasicStroke`, 칠판 스티커를 살짝 기울이려고 `rotate`(#26) |
+| `BasicScrollBarUI` 덮어쓰기 | `ThemeScrollBarUI` (대기실·게임 채팅창) | 기본(Metal) 스크롤바가 파란 그러데이션이라 종이 카드와 안 어울려서, 막대만 테마 색으로 그리고 화살표 버튼은 없앰(#26) |
+| `ListCellRenderer` 구현·`DefaultTableCellRenderer` 덮어쓰기 | `LobbyPanel`, `ScorePanel`, `ResultPanel` | 목록 한 줄을 닉네임·태그·점수 칸으로 나눠 그리고, 방장·준비 완료·1위·마이너스 점수에 색을 칠하려고(#26) |
 
 **기본으로 쓰지 않는 것** (위 표의 서버 타이머만 예외): `java.util.concurrent` 전부(`ExecutorService`, `ConcurrentHashMap`, `CopyOnWriteArrayList`, `Atomic*`), `java.util.function`·메서드 참조, `ObjectOutputStream` 직렬화, JSON 라이브러리, NIO, 외부 라이브러리, Stream API, 여러 줄짜리 람다. 이걸로 할 일은 `Vector`·`synchronized`·`volatile`·우리 인터페이스로 해요.
 

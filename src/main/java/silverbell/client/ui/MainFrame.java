@@ -24,7 +24,8 @@ import silverbell.common.MessageType;
 public final class MainFrame extends JFrame {
 
     private static final int WIDTH = 960;
-    private static final int HEIGHT = 640;
+    /** 640에서 늘림 (#26): 칠판 틀·카드 여백과 맨 위 「실버벨」 줄이 생겨서 640이면 4명일 때 점수판·벨 순서가 잘린다 */
+    private static final int HEIGHT = 760;
 
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
