@@ -49,12 +49,14 @@ public class DeskBell extends JPanel {
     }
 
     /**
-     * {@code width}×{@code height} 크기에 탁상벨을 그린다. {@code lit}이 {@code false}면 꺼진 벨이라 회색으로 그린다.
+     * {@code width}×{@code height} 크기 안에 탁상벨을 비율 그대로 가운데에 그린다. {@code lit}이 {@code false}면 꺼진 벨이라 회색으로 그린다.
      * 넘겨받은 {@code g2}의 설정(크기 맞춤·선 두께)을 바꾸므로 복사본을 넘긴다.
      */
     public static void paint(Graphics2D g2, int width, int height, boolean lit) {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); // 곡선이 계단처럼 깨지지 않게
-        g2.scale(width / (double) BASE_WIDTH, height / (double) BASE_HEIGHT);                     // 150×124 좌표를 실제 크기로 늘리기
+        double scale = Math.min(width / (double) BASE_WIDTH, height / (double) BASE_HEIGHT);       // 가로·세로 같은 비율 (창이 길어져도 벨이 늘어나지 않게)
+        g2.translate((width - BASE_WIDTH * scale) / 2, (height - BASE_HEIGHT * scale) / 2);       // 남는 자리는 양쪽에 똑같이 비워 가운데에
+        g2.scale(scale, scale);                                                                    // 150×124 좌표를 실제 크기로
         g2.setStroke(new BasicStroke(2.5f));                                                       // 테두리 선 두께
 
         // 맨 위 누르는 단추와 기둥

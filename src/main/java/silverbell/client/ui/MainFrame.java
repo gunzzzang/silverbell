@@ -49,6 +49,7 @@ public final class MainFrame extends JFrame {
         super("실버벨");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(WIDTH, HEIGHT);
+        setResizable(false); // 화면은 960×760에 맞춰 그렸다. 창을 늘리거나 줄이면 카드 비율이 깨져서 크기를 고정 (#27)
         setLocationRelativeTo(null);
 
         titlePanel = new TitlePanel(router, this::onConnected);
