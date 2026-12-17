@@ -41,21 +41,27 @@ public final class UiTheme {
     /** 강조 (버튼, 1등, 방장) */
     public static final Color YELLOW = new Color(0xFFD23F);
     static final Color YELLOW_LIGHT = new Color(0xFFF6D1);
-    /** 준비 완료 */
-    static final Color GREEN_LIGHT = new Color(0xBFE3B4);
+    /** 준비 완료, 정답 */
+    public static final Color GREEN_LIGHT = new Color(0xBFE3B4);
     /** 오류·감점 */
     public static final Color RED = new Color(0xC0392B);
+    /** 오답 바탕 (#27) */
+    public static final Color RED_LIGHT = new Color(0xF5C4BE);
     /** 입력칸 바탕·테두리 */
     static final Color FIELD = new Color(0xF6F1E6);
     public static final Color FIELD_LINE = new Color(0xB9AE98);
+    /** 입력칸 안의 안내 글 (빈 칸일 때) */
+    public static final Color HINT = new Color(0x8A7D66);
+    /** 점수판 1위 아래 점선 */
+    public static final Color DASH = new Color(0xCFC4AE);
     /** 꺼진 버튼 바탕 */
-    static final Color DISABLED = new Color(0xDDD5C4);
+    public static final Color DISABLED = new Color(0xDDD5C4);
 
     // ── 모양 ─────────────────────────────────
     /** 카드·버튼 테두리 두께 */
     public static final int BORDER = 2;
     /** 오른쪽 아래로 밀린 그림자 거리 */
-    static final int SHADOW = 4;
+    public static final int SHADOW = 4;
     /** 모서리 둥글기 */
     static final int RADIUS = 8;
 

@@ -1,11 +1,12 @@
 package silverbell.client.ui.game;
 
 import java.awt.BorderLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -13,6 +14,8 @@ import javax.swing.SwingConstants;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.AnswerResult;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -24,29 +27,47 @@ import silverbell.common.MessageType;
  * <p><b>담당: 라인 B</b>. 이 영역은 이 클래스만 고친다. 다른 영역을 고칠 일이 생기면 그 담당과 먼저 이야기한다.
  *
  * <p>벨은 문제가 떠 있는 동안만 켜지고, 울리면 바로 꺼진다(UI 명세서 2.3 벨). 줄 순서는 서버가 정하므로
- * 화면은 서버가 보낸 {@code QUEUE}에서 내 자리만 찾아 보여준다. 최소 Swing 컴포넌트로 만들었고 꾸미기는 M4(#27).
+ * 화면은 서버가 보낸 {@code QUEUE}에서 내 자리만 찾아 보여준다.
+ * 모양(#27, #26 시안): 종이 카드({@link CardPanel}) 왼쪽에 탁상벨 버튼({@link DeskBellButton}), 오른쪽에 큰 「벨!」과 안내 글.
  */
-class BellPanel extends JPanel {
+class BellPanel extends CardPanel {
 
-    private static final float BELL_FONT_SIZE = 28f;
+    /** 탁상벨 그림 너비(px). 벨 영역 높이에 맞춘 크기 */
+    private static final int BELL_WIDTH = 140;
 
-    private final JButton btnBell = new JButton("벨!");
+    private final JButton btnBell = new DeskBellButton(BELL_WIDTH);
     private final JLabel lblInfo = new JLabel(" ", SwingConstants.CENTER);
     private final MessageSender sender;
     private String myNickname = "";
 
     BellPanel(MessageSender sender) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(26, 0), UiTheme.PAPER); // 벨 그림과 글 사이 26 (#26 시안)
         this.sender = sender;
-        setBorder(BorderFactory.createTitledBorder("벨 (라인 B)"));
 
-        btnBell.setFont(btnBell.getFont().deriveFont(Font.BOLD, BELL_FONT_SIZE));
         btnBell.setFocusable(false); // 버튼이 포커스를 가지면 스페이스바가 벨 대신 이 버튼을 누른다 (GameScreen 참고)
         btnBell.setEnabled(false);   // 문제가 없을 때는 꺼 둔다
         btnBell.addActionListener(new BellAction());
 
-        add(btnBell, BorderLayout.CENTER);
-        add(lblInfo, BorderLayout.SOUTH);
+        JLabel lblTitle = new JLabel("벨!");
+        lblTitle.setFont(UiTheme.title(44f));
+        lblTitle.setForeground(UiTheme.INK);
+        lblInfo.setFont(UiTheme.body(Font.PLAIN, 16)); // 시안처럼 큰 「벨!」 아래 작은 본문 글씨
+        lblInfo.setForeground(UiTheme.SUB_TEXT);
+        lblInfo.setHorizontalAlignment(SwingConstants.LEFT);
+
+        JPanel textColumn = new JPanel(new BorderLayout(0, 4)); // 위 「벨!」, 아래 안내 (시안)
+        textColumn.setOpaque(false);
+        textColumn.add(lblTitle, BorderLayout.NORTH);
+        textColumn.add(lblInfo, BorderLayout.CENTER);
+        JPanel textBox = new JPanel(new GridBagLayout()); // 두 줄 묶음을 세로 가운데, 가로는 왼쪽에 붙인다
+        textBox.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.weightx = 1;
+        textBox.add(textColumn, gbc);
+
+        add(btnBell, BorderLayout.WEST);
+        add(textBox, BorderLayout.CENTER);
     }
 
     /**

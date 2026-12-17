@@ -14,6 +14,7 @@ import javax.swing.JPanel;
  * (수업 {@code ShootingGame}처럼 {@code paintComponent}를 덮어써서 그리기).
  *
  * <p>틀 색을 주면 그 색으로 두꺼운 틀을 칠하고 안쪽을 한 번 더 칠해서 나무 틀 칠판이 된다.
+ * 안쪽 색은 보통 패널처럼 {@code setBackground}로 바꿀 수 있다(답 입력 영역의 내 차례·정답·오답 색, #27).
  * 안에 넣는 컴포넌트는 바탕을 투명({@code setOpaque(false)})하게 하거나 안쪽 색과 같게 둔다.
  */
 public class CardPanel extends JPanel {
@@ -25,7 +26,6 @@ public class CardPanel extends JPanel {
 
     /** 칠판 나무 틀 색. {@code null}이면 틀 없는 종이 카드 */
     private final Color frameColor;
-    private final Color fillColor;
 
     /** 종이 카드 */
     public CardPanel(LayoutManager layout, Color fillColor) {
@@ -36,7 +36,7 @@ public class CardPanel extends JPanel {
     public CardPanel(LayoutManager layout, Color frameColor, Color fillColor) {
         super(layout);
         this.frameColor = frameColor;
-        this.fillColor = fillColor;
+        setBackground(fillColor);  // 안쪽 색 (paintComponent가 이 색으로 칠한다)
         setOpaque(false); // 둥근 모서리·그림자 바깥은 뒤 화면 바탕이 보이게
 
         int inset = (frameColor == null ? UiTheme.BORDER : FRAME) + PADDING;
@@ -59,10 +59,10 @@ public class CardPanel extends JPanel {
         g2.fillRoundRect(UiTheme.SHADOW, UiTheme.SHADOW, w, h, arc, arc); // 그림자
         g2.fillRoundRect(0, 0, w, h, arc, arc);                           // 테두리 (진하게 칠하고 안쪽을 덮는다)
 
-        g2.setColor(frameColor != null ? frameColor : fillColor);
+        g2.setColor(frameColor != null ? frameColor : getBackground());
         g2.fillRoundRect(b, b, w - 2 * b, h - 2 * b, arc - b, arc - b);
         if (frameColor != null) {
-            g2.setColor(fillColor);
+            g2.setColor(getBackground());
             g2.fillRect(FRAME, FRAME, w - 2 * FRAME, h - 2 * FRAME); // 틀 안쪽 (칠판 면)
         }
         g2.dispose();

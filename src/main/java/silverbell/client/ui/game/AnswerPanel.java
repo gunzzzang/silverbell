@@ -3,13 +3,13 @@ package silverbell.client.ui.game;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.im.InputContext;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -20,6 +20,10 @@ import javax.swing.Timer;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
+import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.HintTextField;
+import silverbell.client.ui.ThemeButton;
+import silverbell.client.ui.UiTheme;
 import silverbell.common.AnswerResult;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -35,16 +39,19 @@ import silverbell.common.MessageType;
  *
  * <p><b>담당: 라인 B</b>. 이 영역은 이 클래스만 고친다. 다른 영역을 고칠 일이 생기면 그 담당과 먼저 이야기한다.
  *
- * <p>차례 안내(#14), 보기 버튼·답 입력칸·판정 안내(#16), 내 차례 답변 시간 카운트다운(#21). 꾸미기는 M4(#27).
+ * <p>차례 안내(#14), 보기 버튼·답 입력칸·판정 안내(#16), 내 차례 답변 시간 카운트다운(#21).
  * 답변 시간은 서버가 재고(#21), 화면은 {@code TURN}에 담긴 시간으로 남은 초만 보여준다.
+ * 모양(#27): 종이 카드({@link CardPanel})이고 내 차례·정답·오답이면 카드 바탕색이 바뀐다. 보기는 종이색 {@link ThemeButton}.
  */
-class AnswerPanel extends JPanel {
+class AnswerPanel extends CardPanel {
 
     /** UI 명세서 5절: 내 차례 강조는 노란색, 정답·오답은 초록·빨강 */
-    private static final Color MY_TURN_COLOR = new Color(255, 236, 140);
-    private static final Color CORRECT_COLOR = new Color(190, 240, 190);
-    private static final Color WRONG_COLOR = new Color(250, 195, 195);
-    private static final float TURN_FONT_SIZE = 16f;
+    private static final Color MY_TURN_COLOR = UiTheme.YELLOW;
+    private static final Color CORRECT_COLOR = UiTheme.GREEN_LIGHT;
+    private static final Color WRONG_COLOR = UiTheme.RED_LIGHT;
+    private static final int TURN_FONT_SIZE = 16;
+    /** 단답형 입력칸 높이 (#26 시안) */
+    private static final int ANSWER_FIELD_HEIGHT = 44;
     /** 답변 시간 카운트다운을 다시 그리는 간격(ms). 초 단위로 보여주지만 넘어가는 순간이 늦지 않게 자주 확인한다 */
     private static final int COUNTDOWN_TICK_MS = 200;
     /** {@code QUESTION}의 유형 값. 서버 {@code AnswerCheckerSelector}와 같은 이름 */
@@ -57,7 +64,7 @@ class AnswerPanel extends JPanel {
     private final CardLayout inputCards = new CardLayout();
     private final JPanel inputPanel = new JPanel(inputCards);
     private final JButton[] btnChoices = new JButton[4];
-    private final JTextField txtAnswer = new JTextField();
+    private final JTextField txtAnswer = new HintTextField("내 차례가 되면 답을 쓰고 Enter"); // 빈 칸이면 안내 글 (#26 시안)
     private final MessageSender sender;
     /** 차례가 끝나면 키 입력을 돌려줄 게임 화면 ({@link ChatPanel}처럼 생성자로 받는다) */
     private final GameScreen screen;
@@ -76,27 +83,39 @@ class AnswerPanel extends JPanel {
     private long deadlineMs;
 
     AnswerPanel(MessageSender sender, GameScreen screen) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(8, 8), UiTheme.PAPER);
         this.sender = sender;
         this.screen = screen;
-        setBorder(BorderFactory.createTitledBorder("답 입력 (라인 B)"));
         normalColor = getBackground();
 
-        lblTurn.setFont(lblTurn.getFont().deriveFont(Font.BOLD, TURN_FONT_SIZE));
-        add(lblTurn, BorderLayout.NORTH);
+        lblTurn.setFont(UiTheme.body(Font.BOLD, TURN_FONT_SIZE)); // 닉네임이 들어가서 본문 글꼴 (UiTheme 참고)
+        lblTurn.setForeground(UiTheme.INK);
+        JLabel lblTitle = new JLabel("답 입력");
+        lblTitle.setFont(UiTheme.title(18f));
+        lblTitle.setForeground(UiTheme.INK);
+        JPanel header = new JPanel(new BorderLayout(12, 0)); // 왼쪽 「답 입력」, 가운데 차례·판정 안내 (#26 시안)
+        header.setOpaque(false);
+        header.add(lblTitle, BorderLayout.WEST);
+        header.add(lblTurn, BorderLayout.CENTER);
+        add(header, BorderLayout.NORTH);
 
         JPanel choicePanel = new JPanel(new GridLayout(2, 2, 8, 8)); // 보기 2×2 (UI 명세서 5절)
+        choicePanel.setOpaque(false); // 카드 바탕색(내 차례 노랑 등)이 비치게
         for (int i = 0; i < btnChoices.length; i++) {
-            btnChoices[i] = new JButton((i + 1) + ".");
+            btnChoices[i] = new ThemeButton((i + 1) + ".", UiTheme.PAPER);
+            btnChoices[i].setFont(UiTheme.body(Font.BOLD, 15)); // 보기는 서버가 보낸 글이라 본문 글꼴
             btnChoices[i].setFocusable(false); // 버튼이 포커스를 가지면 스페이스바가 벨 대신 이 버튼을 누른다
             btnChoices[i].addActionListener(new ChoiceAction(i + 1));
             choicePanel.add(btnChoices[i]);
         }
         txtAnswer.addActionListener(new SubmitAction()); // 입력칸 Enter = 답 보내기
-        JPanel shortPanel = new JPanel(new BorderLayout(4, 4)); // 입력칸이 세로로 늘어나지 않게 위에 한 줄로
+        UiTheme.styleField(txtAnswer, 17);
+        txtAnswer.setPreferredSize(new Dimension(0, ANSWER_FIELD_HEIGHT));
+        JPanel shortPanel = new JPanel(new BorderLayout()); // 입력칸이 세로로 늘어나지 않게 위에 한 줄로
+        shortPanel.setOpaque(false);
         shortPanel.add(txtAnswer, BorderLayout.NORTH);
-        shortPanel.add(new JLabel("내 차례가 되면 답을 쓰고 Enter", SwingConstants.CENTER), BorderLayout.CENTER);
 
+        inputPanel.setOpaque(false);
         inputPanel.add(choicePanel, CARD_CHOICE);
         inputPanel.add(shortPanel, CARD_SHORT);
         add(inputPanel, BorderLayout.CENTER);
