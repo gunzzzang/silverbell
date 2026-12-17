@@ -1,5 +1,6 @@
 package silverbell.client.ui.game;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -20,65 +21,74 @@ import silverbell.common.Message;
 import silverbell.common.MessageType;
 
 /**
- * 게임 화면 연출 (#30, UI 명세서 H5): 문제 등장 확대, 정답 초록 번쩍, 오답 흔들림, 점수 떠오르기.
- * 게임 화면 전체를 덮는 투명한 층으로, 다른 영역 위에 그리기만 한다.
+ * 게임 화면 연출 (#30, UI 명세서 H5). #26 칠판 테마의 스티커·도장 느낌으로 그린다.
  *
- * <p>수업 {@code ShootingGame}처럼 {@code javax.swing.Timer} 하나가 {@code actionPerformed}에서 연출을 한 칸씩
- * 진행하고 {@code repaint()}한다. 타이머는 화면 스레드(EDT)에서 짧게 돌고 끝나서, 연출 중에도 벨·채팅이 바로 반응한다.
+ * <pre>
+ * 문제 등장  칠판 위에 노란 스티커 「문제 n」이 툭 튀어나왔다 사라짐 (마지막 문제는 「골든벨 문제!」)
+ * 정답       답 카드에 초록 도장 「정답! / +n점」이 쾅 찍히고, 카드 테두리 초록 깜빡임
+ * 오답       답 카드에 빨간 도장 「땡! / -n점」, 카드 테두리 빨강 깜빡임 + 좌우 흔들림
+ * </pre>
+ *
+ * <p>게임 화면 전체를 덮는 투명한 층으로, 다른 영역 위에 그리기만 한다. 수업 {@code ShootingGame}처럼
+ * {@code javax.swing.Timer} 하나가 {@code actionPerformed}에서 연출을 한 칸씩 진행하고 {@code repaint()}한다.
+ * 타이머는 화면 스레드(EDT)에서 짧게 돌고 끝나서, 연출 중에도 벨·채팅이 바로 반응한다.
  * 마우스 리스너가 없고 포커스도 안 받아서 클릭·키 입력은 밑의 영역으로 그대로 간다.
- *
- * <p>연출이 없어도 게임 진행에는 영향이 없다(UI 명세서 2.3). 메시지 처리는 각 영역이 하고, 이 층은 보이기만 더한다.
+ * 연출이 없어도 게임 진행에는 영향이 없다(UI 명세서 2.3).
  */
 class EffectLayer extends JComponent implements ActionListener {
 
     /** 한 칸 간격(ms). 1초에 약 60번 다시 그린다 */
     private static final int FRAME_MS = 16;
 
-    /** 「문제 n」 확대: 커지는 시간, 전체 시간, 글자 크기 */
-    private static final int ZOOM_GROW_MS = 250;
-    private static final int ZOOM_MS = 1000;
-    private static final float ZOOM_FONT_SIZE = 64f;
-    /** 칠판 나무 틀 두께. 확대하는 동안 틀 안쪽만 칠판색으로 덮는다 */
-    private static final int BOARD_FRAME = 14;
-    /** 정답 번쩍: 시간, 처음 진하기(0~255) */
-    private static final int FLASH_MS = 600;
-    private static final int FLASH_ALPHA = 110;
+    /** 문제 스티커: 튀어나오는 시간, 전체 시간, 사라지는 시간, 글자 크기, 기울기(라디안) */
+    private static final int STICKER_POP_MS = 260;
+    private static final int STICKER_MS = 1000;
+    private static final int STICKER_FADE_MS = 250;
+    private static final float STICKER_FONT_SIZE = 34f;
+    private static final double STICKER_TILT = Math.toRadians(-4);
+
+    /** 도장: 찍히는 시간, 전체 시간, 사라지는 시간, 글자 크기, 기울기, 테두리 두께 */
+    private static final int STAMP_HIT_MS = 180;
+    private static final int STAMP_MS = 1300;
+    private static final int STAMP_FADE_MS = 300;
+    private static final float STAMP_FONT_SIZE = 46f;
+    private static final float POINTS_FONT_SIZE = 24f;
+    private static final double STAMP_TILT = Math.toRadians(-8);
+    private static final float STAMP_LINE = 5f;
+
+    /** 답 카드 테두리 깜빡임: 전체 시간, 한 번 켜졌다 꺼지는 시간 */
+    private static final int BLINK_MS = 600;
+    private static final int BLINK_PERIOD_MS = 150;
+
     /** 오답 흔들림: 시간, 좌우로 가장 많이 움직이는 거리(px), 흔드는 횟수 */
     private static final int SHAKE_MS = 450;
-    private static final int SHAKE_DISTANCE = 10;
+    private static final int SHAKE_DISTANCE = 20;
     private static final int SHAKE_TIMES = 4;
-    /** 점수 떠오르기: 시간, 올라가는 거리(px), 글자 크기 */
-    private static final int FLOAT_MS = 1100;
-    private static final int FLOAT_RISE = 50;
-    private static final float FLOAT_FONT_SIZE = 40f;
 
     private final JComponent questionArea;
     private final JComponent answerArea;
-    private final JComponent scoreArea;
     private final Timer timer = new Timer(FRAME_MS, this);
 
     // 지금 돌고 있는 연출. 시작 시각이 0이면 꺼진 것
-    private String zoomText = "";
-    private Color zoomColor = UiTheme.CHALK;
-    private long zoomStart;
-    private long flashStart;
+    private String stickerText = "";
+    private Color stickerColor = UiTheme.YELLOW;
+    private long stickerStart;
+    private String stampText = "";
+    private String pointsText = "";
+    private Color stampColor = UiTheme.GREEN;
+    private long stampStart;
     private long shakeStart;
     /** 흔들기로 지금 옮겨 둔 거리와, 그렇게 옮긴 뒤의 x. 끝날 때 원래 자리로 되돌릴 때 쓴다 */
     private int shakeOffset;
     private int shakenX;
-    private String floatText = "";
-    private Color floatColor = UiTheme.GREEN;
-    private long floatStart;
 
     /**
-     * @param questionArea 「문제 n」을 가운데에 띄울 영역 (문제 칠판)
-     * @param answerArea   오답일 때 흔들 영역 (답 입력)
-     * @param scoreArea    얻은 점수를 띄울 영역 (점수판)
+     * @param questionArea 문제 스티커를 띄울 영역 (문제 칠판)
+     * @param answerArea   도장을 찍고 흔들 영역 (답 입력)
      */
-    EffectLayer(JComponent questionArea, JComponent answerArea, JComponent scoreArea) {
+    EffectLayer(JComponent questionArea, JComponent answerArea) {
         this.questionArea = questionArea;
         this.answerArea = answerArea;
-        this.scoreArea = scoreArea;
         setOpaque(false);    // 밑의 화면이 비쳐 보이게
         setFocusable(false); // 스페이스바·Enter는 원래 영역이 받는다
     }
@@ -87,8 +97,8 @@ class EffectLayer extends JComponent implements ActionListener {
      * 연출을 시작할 메시지를 등록한다. {@link GameScreen}이 접속 전에 한 번 부른다.
      *
      * <pre>
-     * QUESTION  「문제 n」 확대 (마지막 문제는 「골든벨 문제!」)
-     * RESULT    정답: 초록 번쩍 + 「+n」 떠오르기 / 오답·시간 초과: 답 입력 흔들기 + 「-n」 떠오르기
+     * QUESTION  문제 스티커
+     * RESULT    정답: 초록 「정답!」 도장 / 오답·시간 초과: 빨간 「땡!」 도장 + 흔들기
      * </pre>
      */
     void register(MessageRouter router) {
@@ -100,9 +110,9 @@ class EffectLayer extends JComponent implements ActionListener {
     private void onQuestion(Message message) {
         String number = message.values(2)[0].strip();
         if (String.valueOf(GameConfig.QUESTIONS_PER_GAME).equals(number)) {
-            zoom("골든벨 문제!", UiTheme.YELLOW, System.currentTimeMillis());
+            popSticker("골든벨 문제!", UiTheme.YELLOW, System.currentTimeMillis());
         } else {
-            zoom("문제 " + number, UiTheme.CHALK, System.currentTimeMillis());
+            popSticker("문제 " + number, UiTheme.YELLOW, System.currentTimeMillis());
         }
     }
 
@@ -115,43 +125,37 @@ class EffectLayer extends JComponent implements ActionListener {
         String points = values[2].strip();
         long now = System.currentTimeMillis();
         if (AnswerResult.CORRECT.equals(values[1])) {
-            flash(now);
-            floatScore("+" + points, UiTheme.GREEN, now);
+            stamp("정답!", "+" + points + "점", UiTheme.GREEN, now);
         } else {
+            stamp("땡!", points + "점", UiTheme.RED, now);
             shake(now);
-            floatScore(points, UiTheme.RED, now);
         }
     }
 
-    /** 문제 칠판 가운데에 큰 글자를 작게 시작해 키웠다가 흐려지게 한다 */
-    void zoom(String text, Color color, long now) {
-        zoomText = text;
-        zoomColor = color;
-        zoomStart = now;
+    /** 칠판 위에 스티커를 튀어나오게 한다 */
+    void popSticker(String text, Color color, long now) {
+        stickerText = text;
+        stickerColor = color;
+        stickerStart = now;
         play();
     }
 
-    /** 화면 전체를 초록으로 한 번 번쩍인다 */
-    void flash(long now) {
-        flashStart = now;
+    /** 답 카드 가운데에 도장을 찍고, 카드 테두리를 같은 색으로 깜빡인다 */
+    void stamp(String text, String points, Color color, long now) {
+        stampText = text;
+        pointsText = points;
+        stampColor = color;
+        stampStart = now;
         play();
     }
 
-    /** 답 입력 영역을 좌우로 흔든다 */
+    /** 답 카드를 좌우로 흔든다 */
     void shake(long now) {
         if (shakeStart == 0) { // 이미 흔드는 중이면 옮겨 둔 거리를 그대로 이어 간다
             shakeOffset = 0;
             shakenX = answerArea.getX();
         }
         shakeStart = now;
-        play();
-    }
-
-    /** 점수판 위로 글자를 띄워 올린다 */
-    void floatScore(String text, Color color, long now) {
-        floatText = text;
-        floatColor = color;
-        floatStart = now;
         play();
     }
 
@@ -176,17 +180,14 @@ class EffectLayer extends JComponent implements ActionListener {
      * 시각을 받아서 테스트에서 타이머 없이 바로 확인할 수 있다.
      */
     void tick(long now) {
-        if (zoomStart != 0 && now - zoomStart >= ZOOM_MS) {
-            zoomStart = 0;
+        if (stickerStart != 0 && now - stickerStart >= STICKER_MS) {
+            stickerStart = 0;
         }
-        if (flashStart != 0 && now - flashStart >= FLASH_MS) {
-            flashStart = 0;
-        }
-        if (floatStart != 0 && now - floatStart >= FLOAT_MS) {
-            floatStart = 0;
+        if (stampStart != 0 && now - stampStart >= STAMP_MS) {
+            stampStart = 0;
         }
         moveShake(now);
-        if (zoomStart == 0 && flashStart == 0 && floatStart == 0 && shakeStart == 0) {
+        if (stickerStart == 0 && stampStart == 0 && shakeStart == 0) {
             timer.stop();
         }
         repaint();
@@ -220,51 +221,98 @@ class EffectLayer extends JComponent implements ActionListener {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);           // 글자·도형 가장자리를 부드럽게
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        if (flashStart != 0) {
-            float left = 1 - (now - flashStart) / (float) FLASH_MS; // 1 → 0으로 흐려진다
-            g2.setColor(withAlpha(UiTheme.GREEN, (int) (FLASH_ALPHA * Math.max(0, left))));
-            g2.fillRect(0, 0, getWidth(), getHeight());
+        if (stampStart != 0) {
+            paintBlink(g2, now - stampStart);
+            paintStamp(g2, now - stampStart);
         }
-        if (zoomStart != 0) {
-            paintZoom(g2, now - zoomStart);
-        }
-        if (floatStart != 0) {
-            paintFloat(g2, now - floatStart);
+        if (stickerStart != 0) {
+            paintSticker(g2, now - stickerStart);
         }
         g2.dispose();
     }
 
-    /** 칠판을 덮고, 처음 250ms 동안 60% → 100% 크기로 커지고, 마지막 300ms 동안 흐려진다 */
-    private void paintZoom(Graphics2D g2, long elapsed) {
-        float grow = Math.min(1f, elapsed / (float) ZOOM_GROW_MS);
-        float size = ZOOM_FONT_SIZE * (0.6f + 0.4f * grow);
-        int alpha = fadeOut(elapsed, ZOOM_MS, 300);
+    /**
+     * 칠판 윗변 가운데에 걸친 기울어진 노란 스티커(#26 시안의 골든벨 스티커처럼 틀에 걸친다).
+     * 처음 260ms 동안 작게 시작해 살짝 크게 튀었다가 제 크기로 돌아오고, 마지막 250ms 동안 흐려진다.
+     */
+    private void paintSticker(Graphics2D g2, long elapsed) {
+        int alpha = fadeOut(elapsed, STICKER_MS, STICKER_FADE_MS);
         Rectangle area = questionArea.getBounds();
-        g2.setColor(withAlpha(UiTheme.CHALKBOARD, alpha)); // 문제 글을 잠깐 덮어 「문제 n」만 보이게
-        g2.fillRect(area.x + BOARD_FRAME, area.y + BOARD_FRAME, area.width - BOARD_FRAME * 2, area.height - BOARD_FRAME * 2);
-        g2.setFont(UiTheme.title(size)); // 우리가 정한 글만 나와서 Jua (UiTheme 참고)
-        FontMetrics fm = g2.getFontMetrics();
-        int x = area.x + (area.width - fm.stringWidth(zoomText)) / 2;
-        int y = area.y + (area.height - fm.getHeight()) / 2 + fm.getAscent();
-        g2.setColor(withAlpha(UiTheme.INK, alpha));
-        g2.drawString(zoomText, x + 3, y + 3); // 아래 그림자로 칠판 위에서도 또렷하게
-        g2.setColor(withAlpha(zoomColor, alpha));
-        g2.drawString(zoomText, x, y);
+        Graphics2D g = (Graphics2D) g2.create();
+        g.translate(area.x + area.width / 2.0, area.y + 16); // 칠판 윗변에 걸치게, 스티커 가운데를 축으로
+        g.rotate(STICKER_TILT);
+        double scale = bounce(elapsed, STICKER_POP_MS);
+        g.scale(scale, scale);
+
+        g.setFont(UiTheme.title(STICKER_FONT_SIZE)); // 우리가 정한 글만 나와서 Jua (UiTheme 참고)
+        FontMetrics fm = g.getFontMetrics();
+        int w = fm.stringWidth(stickerText) + 48;
+        int h = fm.getHeight() + 16;
+        int x = -w / 2;
+        int y = -h / 2;
+        g.setColor(withAlpha(UiTheme.INK, alpha));
+        g.fillRect(x + 5, y + 5, w, h); // 그림자 (#26 스티커처럼 각진 모양)
+        g.setColor(withAlpha(stickerColor, alpha));
+        g.fillRect(x, y, w, h);
+        g.setStroke(new BasicStroke(3f));
+        g.setColor(withAlpha(UiTheme.INK, alpha));
+        g.drawRect(x, y, w, h);
+        g.drawString(stickerText, -fm.stringWidth(stickerText) / 2, y + 8 + fm.getAscent());
+        g.dispose();
     }
 
-    /** 점수판 가운데에서 50px 위로 올라가며 흐려진다 */
-    private void paintFloat(Graphics2D g2, long elapsed) {
-        float progress = Math.min(1f, elapsed / (float) FLOAT_MS);
-        int alpha = fadeOut(elapsed, FLOAT_MS, 500);
-        Rectangle area = scoreArea.getBounds();
-        g2.setFont(UiTheme.title(FLOAT_FONT_SIZE));
-        FontMetrics fm = g2.getFontMetrics();
-        int x = area.x + (area.width - fm.stringWidth(floatText)) / 2;
-        int y = area.y + area.height / 2 - (int) (FLOAT_RISE * progress);
-        g2.setColor(withAlpha(UiTheme.INK, alpha));
-        g2.drawString(floatText, x + 2, y + 2);
-        g2.setColor(withAlpha(floatColor, alpha));
-        g2.drawString(floatText, x, y);
+    /** 답 카드 테두리를 도장 색으로 두 번 깜빡인다 */
+    private void paintBlink(Graphics2D g2, long elapsed) {
+        if (elapsed >= BLINK_MS || (elapsed / BLINK_PERIOD_MS) % 2 == 1) {
+            return; // 꺼진 순간
+        }
+        Rectangle area = answerArea.getBounds();
+        g2.setColor(stampColor);
+        g2.setStroke(new BasicStroke(5f));
+        g2.drawRoundRect(area.x, area.y, area.width - 5, area.height - 5, 12, 12); // 카드 그림자 자리는 빼고
+    }
+
+    /**
+     * 답 카드 가운데에 기울어진 도장: 위에 「정답!」·「땡!」, 아래에 「+n점」.
+     * 처음 180ms 동안 두 배 크기에서 제 크기로 쾅 내려찍히고, 마지막 300ms 동안 흐려진다.
+     */
+    private void paintStamp(Graphics2D g2, long elapsed) {
+        int alpha = fadeOut(elapsed, STAMP_MS, STAMP_FADE_MS);
+        Rectangle area = answerArea.getBounds();
+        double hit = Math.min(1.0, elapsed / (double) STAMP_HIT_MS);
+        double scale = 2.0 - hit; // 2배 → 1배
+
+        Graphics2D g = (Graphics2D) g2.create();
+        g.translate(area.x + area.width / 2.0, area.y + area.height * 0.6); // 「답 입력」 줄을 피해 조금 아래, 도장 가운데를 축으로
+        g.rotate(STAMP_TILT);
+        g.scale(scale, scale);
+        FontMetrics big = g.getFontMetrics(UiTheme.title(STAMP_FONT_SIZE));
+        FontMetrics small = g.getFontMetrics(UiTheme.title(POINTS_FONT_SIZE));
+        int w = Math.max(big.stringWidth(stampText), small.stringWidth(pointsText)) + 48;
+        int h = big.getHeight() + small.getHeight() + 8;
+        int top = -h / 2;
+        g.setColor(withAlpha(UiTheme.PAPER, alpha * 9 / 10)); // 밑의 버튼 글이 비치지 않을 만큼만 바탕
+        g.fillRoundRect(-w / 2, top, w, h, 16, 16);
+        g.setColor(withAlpha(stampColor, alpha));
+        g.setStroke(new BasicStroke(STAMP_LINE));
+        g.drawRoundRect(-w / 2, top, w, h, 16, 16);
+        g.setFont(big.getFont());
+        g.drawString(stampText, -big.stringWidth(stampText) / 2, top + 4 + big.getAscent());
+        g.setFont(small.getFont());
+        g.drawString(pointsText, -small.stringWidth(pointsText) / 2, top + 4 + big.getHeight() + small.getAscent());
+        g.dispose();
+    }
+
+    /** 0에서 시작해 {@code popMs} 동안 1.15배까지 튀었다가 1배로 돌아온다. 그 뒤로는 1배 */
+    private static double bounce(long elapsed, int popMs) {
+        if (elapsed >= popMs) {
+            return 1.0;
+        }
+        double t = elapsed / (double) popMs;
+        if (t < 0.7) {
+            return 0.3 + (1.15 - 0.3) * (t / 0.7); // 커지면서
+        }
+        return 1.15 - 0.15 * ((t - 0.7) / 0.3);    // 살짝 돌아온다
     }
 
     /** 전체 {@code duration} 중 마지막 {@code fadeMs} 동안 255 → 0 */

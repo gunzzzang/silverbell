@@ -67,7 +67,7 @@ public final class GameScreen extends JPanel {
     private final QueuePanel queuePanel = new QueuePanel();
     private final ScorePanel scorePanel = new ScorePanel();
     private final ChatPanel chatPanel;
-    /** 문제 확대·정답 번쩍·오답 흔들림·점수 떠오르기를 다른 영역 위에 그리는 층 (#30) */
+    /** 문제 스티커·정답/오답 도장·흔들림을 다른 영역 위에 그리는 층 (#30) */
     private final EffectLayer effectLayer;
 
     /**
@@ -83,7 +83,7 @@ public final class GameScreen extends JPanel {
         bellPanel = new BellPanel(sender);
         chatPanel = new ChatPanel(sender, this); // 입력칸을 닫을 때 이 화면에 키 입력을 돌려준다
         answerPanel = new AnswerPanel(sender, this); // 답 입력칸이 꺼질 때 이 화면에 키 입력을 돌려준다
-        effectLayer = new EffectLayer(questionPanel, answerPanel, scorePanel);
+        effectLayer = new EffectLayer(questionPanel, answerPanel);
 
         add(effectLayer); // 먼저 넣은 컴포넌트가 맨 위에 그려진다 (연출이 모든 영역 위에 보이게)
         add(topBar);

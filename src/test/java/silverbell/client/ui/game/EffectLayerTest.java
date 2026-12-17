@@ -20,7 +20,7 @@ import silverbell.client.ui.UiTheme;
 class EffectLayerTest {
 
     private static final long START = 1_000_000L;
-    /** 흔들기(450ms)·확대(1000ms)·번쩍(600ms)·떠오르기(1100ms)가 모두 끝난 시각 */
+    /** 흔들기(450ms)·스티커(1000ms)·도장(1300ms)이 모두 끝난 시각 */
     private static final long ALL_DONE = START + 2000;
 
     private final JPanel answerArea = new JPanel();
@@ -29,7 +29,7 @@ class EffectLayerTest {
     @BeforeEach
     void setUp() {
         answerArea.setBounds(16, 400, 600, 150);
-        effectLayer = new EffectLayer(new JPanel(), answerArea, new JPanel());
+        effectLayer = new EffectLayer(new JPanel(), answerArea);
     }
 
     @AfterEach
@@ -83,13 +83,12 @@ class EffectLayerTest {
     }
 
     @Test
-    @DisplayName("확대·번쩍·흔들기·떠오르기를 한꺼번에 시작해도 모두 끝나면 타이머가 멈춘다")
+    @DisplayName("스티커·도장·흔들기를 한꺼번에 시작해도 모두 끝나면 타이머가 멈춘다")
     void timerStopsWhenAllEffectsEnd() {
         // given
-        effectLayer.zoom("문제 3", UiTheme.CHALK, START);
-        effectLayer.flash(START);
+        effectLayer.popSticker("문제 3", UiTheme.YELLOW, START);
+        effectLayer.stamp("땡!", "-1점", UiTheme.RED, START);
         effectLayer.shake(START);
-        effectLayer.floatScore("+2", UiTheme.GREEN, START);
 
         // when
         effectLayer.tick(ALL_DONE);
