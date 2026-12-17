@@ -102,6 +102,7 @@ public class ResultPanel extends JPanel {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(UiTheme.PAPER);
+        scroll.getVerticalScrollBar().setUI(new ThemeScrollBarUI()); // 기본 파란 스크롤바 대신 테마 색
         JPanel tableCard = new CardPanel(new BorderLayout(), UiTheme.PAPER);
         tableCard.add(scroll, BorderLayout.CENTER);
         JPanel tableArea = new JPanel(new BorderLayout(0, 16)); // 표 카드 바로 아래 버튼, 남는 높이는 맨 아래에 비워 둔다 (#26 시안)

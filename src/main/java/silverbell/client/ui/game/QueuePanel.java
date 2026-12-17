@@ -10,6 +10,7 @@ import javax.swing.JTextArea;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.ThemeScrollBarUI;
 import silverbell.client.ui.UiTheme;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -45,6 +46,7 @@ class QueuePanel extends CardPanel {
         textArea.setForeground(UiTheme.SUB_TEXT); // 처음엔 빈 줄 안내
         JScrollPane scroll = new JScrollPane(textArea);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUI(new ThemeScrollBarUI()); // 기본 파란 스크롤바 대신 테마 색
         add(scroll, BorderLayout.CENTER);
     }
 

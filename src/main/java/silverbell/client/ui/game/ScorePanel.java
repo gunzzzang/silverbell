@@ -20,6 +20,7 @@ import javax.swing.SwingUtilities;
 
 import silverbell.client.net.MessageRouter;
 import silverbell.client.ui.CardPanel;
+import silverbell.client.ui.ThemeScrollBarUI;
 import silverbell.client.ui.UiTheme;
 import silverbell.common.MessageType;
 
@@ -56,6 +57,7 @@ class ScorePanel extends CardPanel {
         JScrollPane scroll = new JScrollPane(scoreList);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(UiTheme.PAPER);
+        scroll.getVerticalScrollBar().setUI(new ThemeScrollBarUI()); // 기본 파란 스크롤바 대신 테마 색
         add(scroll, BorderLayout.CENTER);
     }
 
