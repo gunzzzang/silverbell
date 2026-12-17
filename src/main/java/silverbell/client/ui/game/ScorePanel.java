@@ -34,7 +34,7 @@ import silverbell.common.MessageType;
 class ScorePanel extends CardPanel {
 
     /** 한 줄 높이. 4명이 스크롤 없이 다 보이는 높이 (창 960×760, 벨 순서 카드 아래) */
-    private static final int ROW_HEIGHT = 36;
+    private static final int ROW_HEIGHT = 32;
 
     /** 한 줄 = {순위, 닉네임, 점수}. 그리는 건 {@link ScoreRowRenderer}가 나눠서 한다 */
     private final DefaultListModel<String[]> scoreListModel = new DefaultListModel<>();

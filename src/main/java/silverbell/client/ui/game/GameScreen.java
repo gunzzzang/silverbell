@@ -1,11 +1,10 @@
 package silverbell.client.ui.game;
 
-import java.awt.BorderLayout;
-import java.awt.Dimension;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 
-import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
@@ -30,8 +29,9 @@ import silverbell.client.ui.UiTheme;
  * └──────────────────────────────────────────────────────┘
  * </pre>
  *
- * <p>배치는 UI 명세서 5절 기준(채팅 아래, U1 배치). 창 크기를 바꿀 수 있어서 수업의 {@code setLayout(null)} 대신
- * {@code BorderLayout}으로 영역을 나눴다(CLAUDE.md 3-4 「단순한 영역은 BorderLayout」).
+ * <p>배치는 UI 명세서 5절 기준(채팅 아래, U1 배치). 수업처럼 {@code setLayout(null)} + {@code setBounds}로 놓되,
+ * 창 크기가 바뀔 때마다({@code componentResized}) 960×760 창일 때의 비율대로 다시 계산한다.
+ * 창을 화면 반으로 붙이거나 늘려도 영역 비율이 그대로 유지된다.
  *
  * <p><b>키 입력은 이 화면이 받는다</b>(수업 {@code KeyInputExample}·{@code FocusExample} 방식).
  * 채팅 입력칸이 닫혀 있을 때는 이 패널이 포커스를 가지고, 열리면 입력칸이 포커스를 가져가서
@@ -43,15 +43,20 @@ import silverbell.client.ui.UiTheme;
  */
 public final class GameScreen extends JPanel {
 
+    // 아래 크기는 960×760 창(안쪽 약 944×721)일 때 값. 창 크기가 바뀌면 이 비율대로 늘리고 줄인다
     /** 칠판 틀·여백(#26)까지 들어갈 높이 */
-    private static final int QUESTION_HEIGHT = 180;
+    private static final int QUESTION_HEIGHT = 170;
+    /** 벨·답 입력·벨 순서·점수판이 있는 가운데 줄 높이 */
+    private static final int MIDDLE_HEIGHT = 324;
+    private static final int CHAT_HEIGHT = 135;
     /** 보기 버튼 2×2(높이 48, UI 명세서 5절) + 안내 한 줄이 들어갈 높이 */
     private static final int ANSWER_HEIGHT = 150;
-    private static final int SIDE_WIDTH = 240;
     /** 벨 순서 카드 높이. 시안처럼 점수판보다 작게, 세 줄까지 보이고 넘치면 스크롤 */
-    private static final int QUEUE_HEIGHT = 132;
-    private static final int CHAT_HEIGHT = 150;
-    /** UI 명세서 5절: 패널 바깥 여백 16, 요소 사이 8 */
+    private static final int QUEUE_HEIGHT = 124;
+    private static final int SIDE_WIDTH = 240;
+    /** 가운데 줄 전체 너비 (안쪽 너비 944 - 바깥 여백 2개) */
+    private static final int MIDDLE_WIDTH = 912;
+    /** UI 명세서 5절: 패널 바깥 여백 16, 요소 사이 8 (여백은 창 크기와 상관없이 그대로) */
     private static final int OUTER_GAP = 16;
     private static final int INNER_GAP = 8;
 
@@ -70,38 +75,26 @@ public final class GameScreen extends JPanel {
      * @param sender 벨·채팅·답 입력처럼 서버로 보내는 영역이 쓴다 (#14·#16)
      */
     public GameScreen(MessageRouter router, MessageSender sender) {
-        super(new BorderLayout(INNER_GAP, INNER_GAP));
-        setBorder(BorderFactory.createEmptyBorder(OUTER_GAP, OUTER_GAP, OUTER_GAP, OUTER_GAP));
+        super(null); // 수업처럼 setBounds로 직접 배치 (layoutAreas)
         setBackground(UiTheme.BACKGROUND); // 영역 카드 사이로 보이는 바탕 (#26)
 
         bellPanel = new BellPanel(sender);
         chatPanel = new ChatPanel(sender, this); // 입력칸을 닫을 때 이 화면에 키 입력을 돌려준다
         answerPanel = new AnswerPanel(sender, this); // 답 입력칸이 꺼질 때 이 화면에 키 입력을 돌려준다
 
-        questionPanel.setPreferredSize(new Dimension(0, QUESTION_HEIGHT));
-        answerPanel.setPreferredSize(new Dimension(0, ANSWER_HEIGHT));
-        chatPanel.setPreferredSize(new Dimension(0, CHAT_HEIGHT));
-
-        JPanel center = new JPanel(new BorderLayout(INNER_GAP, INNER_GAP)); // 가운데: 벨 위, 답 입력 아래
-        center.setOpaque(false);
-        center.add(bellPanel, BorderLayout.CENTER);
-        center.add(answerPanel, BorderLayout.SOUTH);
-
-        JPanel side = new JPanel(new BorderLayout(INNER_GAP, INNER_GAP)); // 오른쪽: 벨 순서 위(작게), 점수판 아래 (#26 시안)
-        side.setPreferredSize(new Dimension(SIDE_WIDTH, 0));
-        side.setOpaque(false);
-        queuePanel.setPreferredSize(new Dimension(0, QUEUE_HEIGHT));
-        side.add(queuePanel, BorderLayout.NORTH);
-        side.add(scorePanel, BorderLayout.CENTER);
-
-        JPanel top = new JPanel(new BorderLayout(0, INNER_GAP)); // 위: 「실버벨 · n번째 문제」 줄 + 문제 칠판 (#26)
-        top.setOpaque(false);
-        top.add(topBar, BorderLayout.NORTH);
-        top.add(questionPanel, BorderLayout.CENTER);
-        add(top, BorderLayout.NORTH);
-        add(center, BorderLayout.CENTER);
-        add(side, BorderLayout.EAST);
-        add(chatPanel, BorderLayout.SOUTH);
+        add(topBar);
+        add(questionPanel);
+        add(bellPanel);
+        add(answerPanel);
+        add(queuePanel);
+        add(scorePanel);
+        add(chatPanel);
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) { // 처음 보일 때와 창 크기가 바뀔 때마다
+                layoutAreas();
+            }
+        });
 
         // 영역마다 자기 메시지 등록. 이후 이슈는 각 영역 클래스의 register 안만 고친다
         topBar.register(router);
@@ -141,6 +134,49 @@ public final class GameScreen extends JPanel {
                 }
             }
         });
+    }
+
+    /**
+     * 지금 화면 크기에 맞춰 영역을 놓는다. 여백은 그대로 두고, 남는 높이·너비를 960×760 창일 때의 비율대로 나눈다.
+     *
+     * <pre>
+     * 위:     「실버벨」 줄(높이 그대로) → 칠판 → 가운데 줄 → 채팅 (높이 170 : 324 : 135)
+     * 가운데: 벨·답 입력 | 벨 순서·점수판 (너비는 오른쪽이 240/912)
+     * </pre>
+     */
+    private void layoutAreas() {
+        int width = getWidth() - OUTER_GAP * 2;
+        int topBarHeight = topBar.getPreferredSize().height;
+        int y = OUTER_GAP;
+        topBar.setBounds(OUTER_GAP, y, width, topBarHeight);
+        y += topBarHeight + INNER_GAP;
+
+        // 세로: 칠판·가운데 줄·채팅이 나눠 가질 높이
+        int flexHeight = getHeight() - OUTER_GAP * 2 - topBarHeight - INNER_GAP * 3;
+        int totalHeight = QUESTION_HEIGHT + MIDDLE_HEIGHT + CHAT_HEIGHT;
+        int questionHeight = flexHeight * QUESTION_HEIGHT / totalHeight;
+        int chatHeight = flexHeight * CHAT_HEIGHT / totalHeight;
+        int middleHeight = flexHeight - questionHeight - chatHeight; // 나누고 남은 1~2px까지 가운데에
+        questionPanel.setBounds(OUTER_GAP, y, width, questionHeight);
+        y += questionHeight + INNER_GAP;
+
+        // 가로: 왼쪽(벨·답 입력)과 오른쪽(벨 순서·점수판)
+        int sideWidth = width * SIDE_WIDTH / MIDDLE_WIDTH;
+        int leftWidth = width - sideWidth - INNER_GAP;
+        int sideX = OUTER_GAP + leftWidth + INNER_GAP;
+        int answerHeight = middleHeight * ANSWER_HEIGHT / MIDDLE_HEIGHT;
+        int bellHeight = middleHeight - answerHeight - INNER_GAP;
+        int queueHeight = middleHeight * QUEUE_HEIGHT / MIDDLE_HEIGHT;
+        int scoreHeight = middleHeight - queueHeight - INNER_GAP;
+        bellPanel.setBounds(OUTER_GAP, y, leftWidth, bellHeight);
+        answerPanel.setBounds(OUTER_GAP, y + bellHeight + INNER_GAP, leftWidth, answerHeight);
+        queuePanel.setBounds(sideX, y, sideWidth, queueHeight);
+        scorePanel.setBounds(sideX, y + queueHeight + INNER_GAP, sideWidth, scoreHeight);
+        y += middleHeight + INNER_GAP;
+
+        chatPanel.setBounds(OUTER_GAP, y, width, chatHeight);
+        revalidate(); // 각 영역 안쪽을 새 크기로 다시 배치
+        repaint();
     }
 
     /**
