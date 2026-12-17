@@ -17,6 +17,7 @@ import silverbell.client.net.MessageRouter;
 import silverbell.client.net.MessageSender;
 import silverbell.client.ui.CardPanel;
 import silverbell.client.ui.ChatCommand;
+import silverbell.client.ui.ThemeScrollBarUI;
 import silverbell.client.ui.UiTheme;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
@@ -72,6 +73,7 @@ class ChatPanel extends CardPanel {
         textArea.setForeground(UiTheme.INK);
         JScrollPane scroll = new JScrollPane(textArea);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUI(new ThemeScrollBarUI()); // 기본 파란 스크롤바 대신 테마 색
         add(scroll, BorderLayout.CENTER);
 
         UiTheme.styleField(txtChat, 14);

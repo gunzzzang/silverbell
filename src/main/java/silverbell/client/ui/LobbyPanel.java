@@ -95,7 +95,7 @@ final class LobbyPanel extends JPanel {
         // 중앙: 명령어 안내 칠판 + 채팅 영역
         JPanel guideBoard = new CardPanel(new BorderLayout(), UiTheme.WOOD, UiTheme.CHALKBOARD);
         JLabel guideLabel = new JLabel("모두 준비되면 방장이 시작!    /w 닉네임 메시지 (귓속말)    /help (명령어)");
-        guideLabel.setFont(UiTheme.chalk(20f));
+        guideLabel.setFont(UiTheme.chalk(17f)); // 칠판 폭에 세 안내가 잘리지 않고 다 들어가는 크기
         guideLabel.setForeground(UiTheme.CHALK);
         guideBoard.add(guideLabel, BorderLayout.CENTER);
 
@@ -137,6 +137,7 @@ final class LobbyPanel extends JPanel {
         JScrollPane scroll = new JScrollPane(view);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(UiTheme.PAPER);
+        scroll.getVerticalScrollBar().setUI(new ThemeScrollBarUI()); // 기본 파란 스크롤바 대신 테마 색
         return scroll;
     }
 
