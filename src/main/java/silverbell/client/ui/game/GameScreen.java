@@ -30,8 +30,8 @@ import silverbell.client.ui.UiTheme;
  * └──────────────────────────────────────────────────────┘
  * </pre>
  *
- * <p>배치는 UI 명세서 5절 기준(채팅 아래, U1 배치). 영역 단위로 나누면 돼서 수업의 {@code setLayout(null)} 대신
- * {@code BorderLayout}으로 영역을 나눴다(CLAUDE.md 3-4 「단순한 영역은 BorderLayout」). 창 크기는 {@code MainFrame}에서 고정한다.
+ * <p>배치는 UI 명세서 5절 기준(채팅 아래, U1 배치). 창 크기를 바꿀 수 있어서 수업의 {@code setLayout(null)} 대신
+ * {@code BorderLayout}으로 영역을 나눴다(CLAUDE.md 3-4 「단순한 영역은 BorderLayout」).
  *
  * <p><b>키 입력은 이 화면이 받는다</b>(수업 {@code KeyInputExample}·{@code FocusExample} 방식).
  * 채팅 입력칸이 닫혀 있을 때는 이 패널이 포커스를 가지고, 열리면 입력칸이 포커스를 가져가서
