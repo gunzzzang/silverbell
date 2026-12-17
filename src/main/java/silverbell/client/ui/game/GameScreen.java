@@ -67,6 +67,8 @@ public final class GameScreen extends JPanel {
     private final QueuePanel queuePanel = new QueuePanel();
     private final ScorePanel scorePanel = new ScorePanel();
     private final ChatPanel chatPanel;
+    /** 문제 확대·정답 번쩍·오답 흔들림·점수 떠오르기를 다른 영역 위에 그리는 층 (#30) */
+    private final EffectLayer effectLayer;
 
     /**
      * 영역을 배치하고, 각 영역이 받을 메시지를 {@code router}에 등록하게 한다.
@@ -81,7 +83,9 @@ public final class GameScreen extends JPanel {
         bellPanel = new BellPanel(sender);
         chatPanel = new ChatPanel(sender, this); // 입력칸을 닫을 때 이 화면에 키 입력을 돌려준다
         answerPanel = new AnswerPanel(sender, this); // 답 입력칸이 꺼질 때 이 화면에 키 입력을 돌려준다
+        effectLayer = new EffectLayer(questionPanel, answerPanel, scorePanel);
 
+        add(effectLayer); // 먼저 넣은 컴포넌트가 맨 위에 그려진다 (연출이 모든 영역 위에 보이게)
         add(topBar);
         add(questionPanel);
         add(bellPanel);
@@ -104,6 +108,7 @@ public final class GameScreen extends JPanel {
         queuePanel.register(router);
         scorePanel.register(router);
         chatPanel.register(router);
+        effectLayer.register(router); // 각 영역이 화면을 바꾼 뒤에 연출을 얹는다
 
         setFocusable(true); // 패널이 키 입력을 받을 수 있게
         enableInputMethods(false); // 한글 입력기가 켜져 있어도 스페이스바·Enter·숫자키가 조합에 먹히지 않고 바로 오게 (채팅 입력칸은 그대로 한글 입력)
@@ -134,6 +139,15 @@ public final class GameScreen extends JPanel {
                 }
             }
         });
+    }
+
+    /**
+     * 연출 층({@link EffectLayer})이 다른 영역과 겹쳐 있다고 Swing에 알린다.
+     * {@code true}(기본)면 영역 하나만 다시 그릴 때 그 위의 연출 층을 빼먹어서 연출이 깜빡인다.
+     */
+    @Override
+    public boolean isOptimizedDrawingEnabled() {
+        return false;
     }
 
     /**
@@ -175,6 +189,7 @@ public final class GameScreen extends JPanel {
         y += middleHeight + INNER_GAP;
 
         chatPanel.setBounds(OUTER_GAP, y, width, chatHeight);
+        effectLayer.setBounds(0, 0, getWidth(), getHeight()); // 연출 층은 화면 전체를 덮는다
         revalidate(); // 각 영역 안쪽을 새 크기로 다시 배치
         repaint();
     }
