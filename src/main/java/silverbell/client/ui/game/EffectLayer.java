@@ -2,6 +2,7 @@ package silverbell.client.ui.game;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -25,8 +26,9 @@ import silverbell.common.MessageType;
  *
  * <pre>
  * 문제 등장  칠판 위에 노란 스티커 「문제 n」이 툭 튀어나왔다 사라짐 (마지막 문제는 「골든벨 문제!」)
- * 정답       답 카드에 초록 도장 「정답! / +n점」이 쾅 찍히고, 카드 테두리 초록 깜빡임
- * 오답       답 카드에 빨간 도장 「땡! / -n점」, 카드 테두리 빨강 깜빡임 + 좌우 흔들림
+ * 정답       답 카드에 초록 도장 「정답! / +n점」이 쾅 찍히고, 카드 테두리 초록 깜빡임 (모두에게. 남이 맞혔으면 「닉네임 +n점」)
+ * 오답       내가 틀렸을 때만 빨간 도장 「땡! / -n점」, 카드 테두리 빨강 깜빡임 + 좌우 흔들림
+ *            (남이 틀린 건 채팅 [시스템]으로만 알린다. UI 명세서 S7·S8)
  * </pre>
  *
  * <p>게임 화면 전체를 덮는 투명한 층으로, 다른 영역 위에 그리기만 한다. 수업 {@code ShootingGame}처럼
@@ -52,7 +54,7 @@ class EffectLayer extends JComponent implements ActionListener {
     private static final int STAMP_MS = 1300;
     private static final int STAMP_FADE_MS = 300;
     private static final float STAMP_FONT_SIZE = 46f;
-    private static final float POINTS_FONT_SIZE = 24f;
+    private static final int POINTS_FONT_SIZE = 22;
     private static final double STAMP_TILT = Math.toRadians(-8);
     private static final float STAMP_LINE = 5f;
 
@@ -68,6 +70,8 @@ class EffectLayer extends JComponent implements ActionListener {
     private final JComponent questionArea;
     private final JComponent answerArea;
     private final Timer timer = new Timer(FRAME_MS, this);
+    /** 내 닉네임. 오답 도장은 내가 틀렸을 때만 찍는다 */
+    private String myNickname = "";
 
     // 지금 돌고 있는 연출. 시작 시각이 0이면 꺼진 것
     private String stickerText = "";
@@ -93,12 +97,17 @@ class EffectLayer extends JComponent implements ActionListener {
         setFocusable(false); // 스페이스바·Enter는 원래 영역이 받는다
     }
 
+    /** 내 닉네임을 정한다. {@link GameScreen#setMyNickname}이 부른다 */
+    void setMyNickname(String nickname) {
+        myNickname = nickname;
+    }
+
     /**
      * 연출을 시작할 메시지를 등록한다. {@link GameScreen}이 접속 전에 한 번 부른다.
      *
      * <pre>
      * QUESTION  문제 스티커
-     * RESULT    정답: 초록 「정답!」 도장 / 오답·시간 초과: 빨간 「땡!」 도장 + 흔들기
+     * RESULT    정답: 초록 「정답!」 도장 / 내 오답·시간 초과: 빨간 「땡!」 도장 + 흔들기
      * </pre>
      */
     void register(MessageRouter router) {
@@ -116,17 +125,19 @@ class EffectLayer extends JComponent implements ActionListener {
         }
     }
 
-    /** {@code RESULT|누가;판정;얻은 점수} */
-    private void onResult(Message message) {
+    /** {@code RESULT|누가;판정;얻은 점수}. 테스트에서도 바로 부른다 */
+    void onResult(Message message) {
         String[] values = message.values(3);
         if (values.length < 3) {
             return;
         }
+        String who = values[0].strip();
         String points = values[2].strip();
+        boolean mine = who.equals(myNickname);
         long now = System.currentTimeMillis();
         if (AnswerResult.CORRECT.equals(values[1])) {
-            stamp("정답!", "+" + points + "점", UiTheme.GREEN, now);
-        } else {
+            stamp("정답!", (mine ? "" : who + " ") + "+" + points + "점", UiTheme.GREEN, now);
+        } else if (mine) {
             stamp("땡!", points + "점", UiTheme.RED, now);
             shake(now);
         }
@@ -287,7 +298,7 @@ class EffectLayer extends JComponent implements ActionListener {
         g.rotate(STAMP_TILT);
         g.scale(scale, scale);
         FontMetrics big = g.getFontMetrics(UiTheme.title(STAMP_FONT_SIZE));
-        FontMetrics small = g.getFontMetrics(UiTheme.title(POINTS_FONT_SIZE));
+        FontMetrics small = g.getFontMetrics(UiTheme.body(Font.BOLD, POINTS_FONT_SIZE)); // 닉네임이 들어갈 수 있어서 본문 글꼴 (UiTheme 참고)
         int w = Math.max(big.stringWidth(stampText), small.stringWidth(pointsText)) + 48;
         int h = big.getHeight() + small.getHeight() + 8;
         int top = -h / 2;

@@ -201,6 +201,7 @@ public final class GameScreen extends JPanel {
         bellPanel.setMyNickname(nickname);
         queuePanel.setMyNickname(nickname);
         answerPanel.setMyNickname(nickname);
+        effectLayer.setMyNickname(nickname);
     }
 
     /**

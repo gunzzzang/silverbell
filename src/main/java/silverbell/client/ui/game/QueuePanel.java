@@ -41,6 +41,8 @@ class QueuePanel extends CardPanel {
 
         textArea.setEditable(false);
         textArea.setFocusable(false); // 키 입력은 게임 화면이 받는다 (GameScreen 참고)
+        textArea.setLineWrap(true);      // 창이 좁아도 가로 스크롤바 대신 다음 줄로 넘긴다
+        textArea.setWrapStyleWord(true); // 낱말 중간에서 자르지 않게
         textArea.setFont(UiTheme.body(Font.BOLD, 15)); // 닉네임은 사람이 정한 글이라 본문 글꼴 (UiTheme 참고)
         textArea.setBackground(UiTheme.PAPER);
         textArea.setForeground(UiTheme.SUB_TEXT); // 처음엔 빈 줄 안내

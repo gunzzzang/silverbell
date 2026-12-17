@@ -3,6 +3,7 @@ package silverbell.client.ui.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import javax.swing.JPanel;
 
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import silverbell.client.ui.UiTheme;
+import silverbell.common.Message;
 
 /**
  * 게임 화면 연출 (#30). 연출이 끝나면 화면이 원래대로 돌아오고, 연출이 입력을 가로채지 않는지 확인한다.
@@ -34,7 +36,7 @@ class EffectLayerTest {
 
     @AfterEach
     void stopTimer() {
-        effectLayer.tick(ALL_DONE); // 남은 연출을 끝내 타이머 스레드를 멈춘다
+        effectLayer.tick(System.currentTimeMillis() + 10_000); // 남은 연출을 끝내 타이머 스레드를 멈춘다
     }
 
     @Test
@@ -103,5 +105,47 @@ class EffectLayerTest {
         // then: 리스너가 없는 컴포넌트는 Swing이 마우스 이벤트 대상으로 고르지 않는다
         assertEquals(0, effectLayer.getMouseListeners().length);
         assertFalse(effectLayer.isFocusable());
+    }
+
+    @Test
+    @DisplayName("다른 사람이 틀리면 내 화면에는 도장·흔들기가 나오지 않는다")
+    void otherPlayersWrongAnswerShowsNothing() {
+        // given
+        effectLayer.setMyNickname("이건");
+
+        // when
+        effectLayer.onResult(Message.parse("RESULT|주성;오답;-1"));
+
+        // then: 남이 틀린 건 채팅 [시스템]으로만 안다
+        assertFalse(effectLayer.isPlaying());
+        assertEquals(16, answerArea.getX());
+    }
+
+    @Test
+    @DisplayName("내가 틀리면 답 입력 영역을 흔든다")
+    void myWrongAnswerShakesAnswerArea() {
+        // given
+        effectLayer.setMyNickname("이건");
+
+        // when: 흔들기 시작 직후(한 번 흔드는 주기의 1/4쯤)
+        effectLayer.onResult(Message.parse("RESULT|이건;오답;-1"));
+        effectLayer.tick(System.currentTimeMillis() + 28);
+
+        // then
+        assertNotEquals(16, answerArea.getX());
+    }
+
+    @Test
+    @DisplayName("다른 사람이 맞히면 내 화면에도 정답 도장이 나온다")
+    void otherPlayersCorrectAnswerShowsStamp() {
+        // given
+        effectLayer.setMyNickname("이건");
+
+        // when
+        effectLayer.onResult(Message.parse("RESULT|주성;정답;2"));
+
+        // then: 정답 공개는 모두에게 (UI 명세서 S9)
+        assertTrue(effectLayer.isPlaying());
+        assertEquals(16, answerArea.getX());
     }
 }
