@@ -131,6 +131,7 @@ class AnswerPanel extends CardPanel {
      *           빈 차례(TURN|, 줄이 빔)면 입력을 끄고, 방금 판정 안내는 남긴다 (#21)
      * RESULT    보기·입력칸 끄고 「○○ 님 정답! +2점」·「○○ 님 오답! -1점」·「○○ 님 시간 초과! -1점」 (#16·#21)
      * REVEAL    보기·입력칸 끄기, 판정 안내가 없으면 차례 안내 지우기 (#14·#16)
+     * COUNTDOWN 「한 판 더」로 새 판이 시작되면 지난 판의 판정 색·안내를 지운다 (#32)
      * </pre>
      */
     void register(MessageRouter router) {
@@ -138,6 +139,7 @@ class AnswerPanel extends CardPanel {
         router.on(MessageType.TURN, message -> showTurn(message));
         router.on(MessageType.RESULT, message -> showResult(message));
         router.on(MessageType.REVEAL, message -> onReveal());
+        router.on(MessageType.COUNTDOWN, message -> resetForNewGame());
     }
 
     /** 내 닉네임. 지금 차례가 나인지 알 때 쓴다. */
@@ -217,6 +219,17 @@ class AnswerPanel extends CardPanel {
         if (!showingResult) {
             clearTurn();
         }
+    }
+
+    /**
+     * 새 판 카운트다운. 「한 판 더」로 다시 시작하면 카운트다운 3초 동안 게임 화면이 먼저 보이는데,
+     * 지우지 않으면 지난 판 마지막 판정(빨간 카드 「○○ 님 오답!」)이 첫 문제가 나올 때까지 남아 있다.
+     */
+    private void resetForNewGame() {
+        turnOffInput();
+        showingResult = false;
+        txtAnswer.setText("");
+        clearTurn();
     }
 
     private void clearTurn() {
