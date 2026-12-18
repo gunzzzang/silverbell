@@ -61,6 +61,16 @@ class ChatCommandTest {
     }
 
     @Test
+    @DisplayName("/skipall은 SKIP|all로 보낸다")
+    void skipAllCommand() {
+        // when
+        Message message = ChatCommand.toMessage("/skipall");
+
+        // then
+        assertEquals(Message.of(MessageType.SKIP, MessageType.SKIP_ALL), message);
+    }
+
+    @Test
     @DisplayName("/help는 서버로 보내지 않고 내 채팅창에 조작법을 띄운다")
     void helpIsLocalOnly() {
         // when

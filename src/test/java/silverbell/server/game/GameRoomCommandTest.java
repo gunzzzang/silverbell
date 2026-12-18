@@ -1,6 +1,7 @@
 package silverbell.server.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import silverbell.common.Message;
 import silverbell.common.MessageType;
 
-/** 채팅 명령어 {@code /w}·{@code /skip}의 서버 쪽 (#25, B4) */
+/** 채팅 명령어 {@code /w}·{@code /skip}·{@code /skipall}의 서버 쪽 (#25·#77, B4) */
 class GameRoomCommandTest {
 
     private static final String SHORT_QUESTION = "단답형|2|IP 주소에서 네트워크 부분과 호스트 부분을 나누는 값은?||서브넷 마스크/서브넷마스크\n";
@@ -115,6 +116,48 @@ class GameRoomCommandTest {
     void skipInLobbyIsIgnored() {
         // when
         room.skip("방장");
+
+        // then
+        assertEquals(List.of(), broadcaster.broadcasts());
+    }
+
+    @Test
+    @DisplayName("방장이 게임 중에 skipall하면 안내 후 지금 점수로 한 판을 끝낸다")
+    void hostSkipAllEndsGame() {
+        // given
+        room.startImmediatelyForTest();
+        broadcaster.clear();
+
+        // when
+        room.skipAll("방장");
+
+        // then
+        List<Message> sent = broadcaster.broadcasts();
+        assertEquals(Message.of(MessageType.SYSTEM, "방장이 남은 문제를 모두 넘겼어요"), sent.get(0));
+        assertEquals(MessageType.END, sent.get(1).type());
+        assertFalse(room.isRoundActive());
+    }
+
+    @Test
+    @DisplayName("방장이 아닌 사람이 skipall하면 아무 일도 일어나지 않는다")
+    void guestSkipAllIsIgnored() {
+        // given
+        room.startImmediatelyForTest();
+        broadcaster.clear();
+
+        // when
+        room.skipAll("주성");
+
+        // then
+        assertEquals(List.of(), broadcaster.broadcasts());
+        assertTrue(room.isRoundActive());
+    }
+
+    @Test
+    @DisplayName("게임 중이 아니면(대기실) 방장의 skipall도 무시된다")
+    void skipAllInLobbyIsIgnored() {
+        // when
+        room.skipAll("방장");
 
         // then
         assertEquals(List.of(), broadcaster.broadcasts());
