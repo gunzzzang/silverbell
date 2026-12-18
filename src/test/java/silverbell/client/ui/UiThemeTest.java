@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.awt.Font;
+import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class UiThemeTest {
         Font font = UiTheme.chalk(20f);
 
         // then
-        assertEquals("Gaegu", font.getFamily());
+        assertEquals("Gaegu", font.getFamily(Locale.ENGLISH));
     }
 
     @Test
