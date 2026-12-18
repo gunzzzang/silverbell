@@ -497,6 +497,19 @@ public class GameRoom implements ConnectionListener {
     }
 
     /**
+     * 방장이 {@code /skipall}을 치면 남은 문제를 모두 넘기고 바로 한 판을 끝낸다 (#77, B4·F3).
+     * 끝까지 안 하고 결과만 보고 싶을 때 쓴다. 지금까지 점수로 {@code END}가 나간다({@link #finishGame()}).
+     * 방장이 아니거나 게임 중이 아니면(대기실·카운트다운) 무시한다.
+     */
+    public synchronized void skipAll(String requesterNickname) {
+        if (!isGaming || !isHostPlayer(requesterNickname)) {
+            return;
+        }
+        broadcaster.broadcast(Message.of(MessageType.SYSTEM, "방장이 남은 문제를 모두 넘겼어요"));
+        finishGame();
+    }
+
+    /**
      * 귓속말을 대상에게만 보낸다 (#25, B4). 방에 없는 닉네임이면 보낸 사람에게만 안내한다.
      * 단답형 문제 중 정답이 들어가면 채팅처럼 가린다(#24, N6). 귓속말로 정답을 알려주는 걸 막는다.
      */

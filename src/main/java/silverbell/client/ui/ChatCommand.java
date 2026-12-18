@@ -10,6 +10,7 @@ import silverbell.common.MessageType;
  * /w 닉네임 메시지  → WHISPER|닉네임;메시지 (귓속말)
  * /start           → START (방장, #19)
  * /skip            → SKIP  (방장)
+ * /skipall         → SKIP|all (방장, 남은 문제를 모두 넘기고 결과로, #77)
  * /gg              → QUIT|gg (기권)
  * /help            → 보내지 않고 내 채팅창에만 조작법
  * 그 밖            → CHAT
@@ -19,7 +20,8 @@ public final class ChatCommand {
 
     /** {@code /help}를 치면 내 채팅창에 띄우는 조작법 */
     static final String HELP = "[도움말] 스페이스바: 벨 · 숫자 1~4: 보기 고르기 · Enter: 채팅창 열기·보내기, 단답형 답 보내기\n"
-            + "[도움말] /w 닉네임 메시지: 귓속말 · /gg: 기권 · /start: 게임 시작(방장) · /skip: 문제 넘기기(방장)";
+            + "[도움말] /w 닉네임 메시지: 귓속말 · /gg: 기권 · /start: 게임 시작(방장) · /skip: 문제 넘기기(방장)"
+            + " · /skipall: 바로 결과 보기(방장)";
 
     /** {@code /w} 형식이 틀렸을 때 */
     static final String WHISPER_USAGE = "[도움말] 귓속말은 /w 닉네임 메시지 로 보내요";
@@ -37,6 +39,9 @@ public final class ChatCommand {
         }
         if (command.equals("/skip")) {
             return Message.of(MessageType.SKIP);
+        }
+        if (command.equals("/skipall")) {
+            return Message.of(MessageType.SKIP, MessageType.SKIP_ALL);
         }
         if (command.equals("/gg")) {
             return Message.of(MessageType.QUIT, "gg");

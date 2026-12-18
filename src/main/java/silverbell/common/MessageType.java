@@ -40,7 +40,7 @@ public enum MessageType {
     WHISPER,
     /** 서버 → 전체 · 안내 문구 · B2 시스템 메시지 */
     SYSTEM,
-    /** 방장 → 서버 · (없음) · B4 채팅 명령어 */
+    /** 방장 → 서버 · (없음) 지금 문제 넘기기 / {@link #SKIP_ALL} 남은 문제를 모두 넘기고 결과로 (#77) · B4 채팅 명령어 */
     SKIP,
 
     // ── 문제 ───────────────────────────────────
@@ -103,5 +103,8 @@ public enum MessageType {
     /** 클라 → 서버 · 찬성/반대 · H9 힌트 투표 */
     VOTE,
     /** 서버 → 전체 · 찬성 수;통과 여부 · H9 힌트 투표 */
-    VOTE_RESULT
+    VOTE_RESULT;
+
+    /** {@code SKIP|all}: 지금 문제만이 아니라 남은 문제를 모두 넘기고 한 판을 끝낸다 (#77, {@code /skipall}) */
+    public static final String SKIP_ALL = "all";
 }
