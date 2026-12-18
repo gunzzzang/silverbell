@@ -43,6 +43,8 @@ public final class UiTheme {
     static final Color YELLOW_LIGHT = new Color(0xFFF6D1);
     /** 준비 완료, 정답 */
     public static final Color GREEN_LIGHT = new Color(0xBFE3B4);
+    /** 정답 번쩍·얻은 점수 (#30) */
+    public static final Color GREEN = new Color(0x3E9E4F);
     /** 오류·감점 */
     public static final Color RED = new Color(0xC0392B);
     /** 오답 바탕 (#27) */
