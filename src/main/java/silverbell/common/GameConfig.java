@@ -3,7 +3,7 @@ package silverbell.common;
 /**
  * 게임 규칙 숫자를 한 곳에 모은 상수. 코드 중간에 숫자를 직접 쓰지 않고 여기 값을 쓴다.
  *
- * <p>시간 값은 모두 임시값이다(PRD Q8). 15주차(#33)에 직접 해보고 여기서만 고친다.
+ * <p>시간 값은 15주차(#33)에 직접 플레이해 보고 확정했다(PRD Q8). 바꿀 때는 여기서만 고친다.
  */
 public final class GameConfig {
 
@@ -18,7 +18,7 @@ public final class GameConfig {
     /** 클라이언트가 서버 접속을 기다리는 최대 시간(밀리초). 서버가 없으면 이 시간 안에 실패를 알린다(N5) */
     public static final int CONNECT_TIMEOUT_MS = 3_000;
 
-    // ── 시간 (밀리초, 임시값) ─────────────────────
+    // ── 시간 (밀리초) ─────────────────────
     /** C2 문제 타이머 — 답변 차례 동안은 멈춘다 */
     public static final long QUESTION_TIME_MS = 20_000;
     /** D4 답변 시간 */

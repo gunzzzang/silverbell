@@ -206,7 +206,6 @@ final class TitlePanel extends JPanel {
     /** 타이틀 화면으로 돌아왔을 때 이전 닉네임 입력값을 비운다 (#31, U3). */
     public void resetInputs() {
         nicknameField.setText("");
-        // 에러 라벨이 있다면 함께 초기화 (예: errorLabel.setText(" ");)
     }
 
     /** JOIN_FAIL 수신 시 MainFrame에서 호출한다. */
@@ -225,6 +224,6 @@ final class TitlePanel extends JPanel {
     }
 
     String getNickname() {
-        return nicknameField.getText().strip(); // 실제 필드명에 맞춤
+        return nicknameField.getText().strip();
     }
 }
